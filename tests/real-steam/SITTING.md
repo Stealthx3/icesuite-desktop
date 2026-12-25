@@ -1,7 +1,8 @@
 # Real-Steam check (icesuite-desktop PLAN 1.8)
 
 About 30–45 minutes at the guest `lab-icesuite-desktop-steam`, opened in Virtual Machine Manager. The desktop
-logs in by itself. You do every sign-in and accept every licence; nothing is stored in the repository.
+logs in by itself. The first double-click on the desktop launcher may ask whether to trust it: choose
+**Mark Executable**. You do every sign-in and accept every licence; nothing is stored in the repository.
 
 ## Native Steam
 

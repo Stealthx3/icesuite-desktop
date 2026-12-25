@@ -14,6 +14,10 @@ sudo -E apt-get update -qq
 sudo -E apt-get install -y -qq --no-install-recommends xfce4 xfce4-terminal lightdm dbus-x11 xserver-xorg \
   xserver-xorg-video-qxl spice-vdagent flatpak ca-certificates curl libgl1-mesa-dri:i386 libgl1:i386 \
   libglx-mesa0:i386 mesa-vulkan-drivers:i386 libc6:i386 >/dev/null
+# Debian's cloud kernel has no DRM drivers, so no X server could start: boot the generic kernel instead.
+sudo -E apt-get install -y -qq linux-image-amd64 >/dev/null
+sudo -E apt-get purge -y -qq 'linux-image-*cloud*' >/dev/null
+sudo update-grub >/dev/null 2>&1
 sudo install -d /etc/lightdm/lightdm.conf.d
 printf '[Seat:*]\nautologin-user=%s\nautologin-session=xfce\n' "$USER" | sudo tee /etc/lightdm/lightdm.conf.d/50-autologin.conf >/dev/null
 sudo systemctl set-default graphical.target >/dev/null
@@ -34,4 +38,4 @@ Icon=$d/steam/icon-256.png
 DESK
 chmod +x "$HOME/Desktop/add-icebreaker-to-steam.desktop"
 cp "$(dirname "$0")/SITTING.md" "$HOME/Desktop/SITTING.md"
-echo "real-steam guest: ok ($(flatpak list --user --app --columns=application | tr '\n' ' '))"
+echo "real-steam guest: ok, reboot for the desktop ($(flatpak list --user --app --columns=application | tr '\n' ' '))"
