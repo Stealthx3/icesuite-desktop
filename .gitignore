@@ -1,0 +1,30 @@
+# Rust / Cargo
+/target/
+**/*.rs.bk
+
+# Build output (C++ and Kotlin test programs, packages)
+/build/
+/dist/
+bindings/kotlin/build/
+*.class
+*.jar
+
+# Editors and OS clutter
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Claude Code personal files (CLAUDE.md itself is committed)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/*.local.json
+
+# Local environment and secrets
+.env
+.env.*
+*.local
+
+# Lab guests live in the libvirt pool, never in the repo
+.lab/

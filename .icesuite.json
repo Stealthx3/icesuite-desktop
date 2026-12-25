@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Stealthx3/icesuite-devkit/v1.2.0/schemas/icesuite.schema.json",
+  "schemaVersion": 1,
+  "devkit": "1.2.0",
+  "project": {
+    "name": "icesuite-desktop",
+    "repo": "Stealthx3/icesuite-desktop",
+    "title": "icesuite-desktop",
+    "kind": "library"
+  },
+  "standards": {
+    "PII-REDACTION-STANDARD": "v1.1",
+    "POST-MORTEM-STANDARD": "v1.1",
+    "PROGRESS-BAR-STANDARD": "v1.1",
+    "REPO-STRUCTURE-STANDARD": "v1.1",
+    "STEAM-SHORTCUT-STANDARD": "v1",
+    "TOKEN-USAGE-OPTIMIZATION-STANDARD": "v1.3",
+    "VM-LAB-STANDARD": "v1.4"
+  },
+  "lab": {
+    "env": "lab.env",
+    "roles": ["main"]
+  },
+  "progress": {
+    "config": "progress.config.json"
+  },
+  "pii": {
+    "config": ".pii-redaction.json"
+  }
+}

@@ -1,0 +1,132 @@
+# icesuite-desktop C API
+
+The contract every binding follows. The header `include/icesuite_desktop.h` is generated from
+`crates/icesuite-desktop-ffi` by cbindgen and is the authority on signatures; this page explains the rules
+and the data. Status: **P0** (context, errors, info). Later phases add the module calls listed under
+*Planned*; their shapes here are the design and may still change before 1.0. The ABI is frozen at 1.0.
+
+## Rules
+
+- **Library:** `libicesuite_desktop.so.1` (soname carries the ABI major), `ISD_ABI_VERSION` and
+  `isd_abi_version()`; `isd_version()` gives the release (`"0.1.0"`).
+- **Prefix:** every symbol is `isd_…`, every constant `ISD_…`.
+- **Handles are opaque:** `isd_context` (one per app), and later `isd_window_tag`. A context is immutable
+  after creation and may be shared between threads; calls on it don't lock each other out.
+- **Data in and out is JSON** (UTF-8, objects only) where it has structure; plain integers where the answer
+  is one value. Unknown request fields are rejected, so typos fail loudly. Every result object carries
+  `"isd": 1`, the result format's version, which grows only by adding fields.
+- **Strings:** `char *` results belong to the caller: free them with `isd_string_free`. `const char *`
+  results are borrowed: from static storage (`isd_version`) or valid until the next call on the same
+  thread (`isd_last_error`).
+- **Errors:** a call that fails returns `NULL` (or a negative integer) and sets a thread-local message,
+  read with `isd_last_error()`. A call that *works* but can't do what was asked (no Steam, Steam may be
+  running) succeeds and says why in its result: that is information for the app to show, not an error.
+- **No interface.** Nothing here draws, asks or decides for the user. Texts for the user come from the
+  message catalog (P3) by key.
+- **Never without the app asking.** No call writes to Steam, starts a program or changes a permission
+  unless it is that call's whole purpose; `isd_steam_status` and `isd_sandbox_*` only read.
+
+## The context
+
+```c
+isd_context *isd_context_new(const char *options_json);   /* NULL options: all defaults */
+void         isd_context_free(isd_context *ctx);
+char        *isd_context_info(const isd_context *ctx);      /* JSON, below */
+```
+
+Options (every field optional):
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `app_id` | `$FLATPAK_ID` | The app's ID (`io.github.stealthx3.icebreaker-client`) |
+| `steam_config` | `/app/share/<app_id>/steam/steam-shortcut.json` inside a Flatpak | The Steam Shortcut Standard config: name, launch arguments, tags, the five images |
+| `state_dir` | `$XDG_STATE_HOME/icesuite-desktop` (per app inside a Flatpak) | Where "Not now" for the first-run offer is remembered |
+| `env` | the process environment, read once | Replaces the environment the context sees (tests) |
+| `home` | `$HOME` from `env` | The home folder Steam is searched in |
+| `steam_root` | `$ICESUITE_DESKTOP_STEAM_ROOT`, else searched | One Steam install instead of searching (tests) |
+| `flatpak_info` | `$ICESUITE_DESKTOP_FLATPAK_INFO`, else `/.flatpak-info` | The sandbox description file (tests) |
+
+The context reads its environment once, at creation, so its answers don't change under the app and are
+the same on every thread. Create a new context to see a changed environment.
+
+`isd_context_info` (the P0 gate's answer; both test programs print it):
+
+```json
+{"isd": 1, "version": "0.1.0", "abi": 1, "app_id": "io.github.stealthx3.example",
+ "sandbox": "none", "modules": ["steam", "session", "windows", "launch", "sandbox"]}
+```
+
+`sandbox` is `"flatpak"` when the sandbox file exists or `FLATPAK_ID` is set, else `"none"`.
+
+## Planned
+
+### steam (P1)
+
+```c
+char *isd_steam_status(const isd_context *ctx);
+char *isd_steam_add(const isd_context *ctx, const char *request_json);
+char *isd_steam_refresh_art(const isd_context *ctx, const char *request_json);
+char *isd_steam_remove(const isd_context *ctx, const char *request_json);
+int   isd_steam_decline_offer(const isd_context *ctx);          /* "Not now"; 0 or -1 */
+```
+
+Request: `{"user": "12345", "steam_closed": true}`; `user` defaults to every account. Add and Remove
+return `outcome: "steam_may_be_running"` and change nothing unless `steam_closed` is true: the app asks
+the user to quit Steam first and passes their answer. Refresh never needs it and touches only the art.
+
+Status:
+
+```json
+{"isd": 1, "steam": true, "added": false, "offer": true, "art_update": false,
+ "installs": [{"root": "…", "flatpak": false, "reachable": true,
+               "accounts": [{"user": "12345", "present": false, "shortcut_id": 2876543210, "art_update": false}]}],
+ "flatpak_steam_command": null}
+```
+
+- `offer`: make the first-run offer now (Steam found, the app in no account, "Not now" not recorded).
+- `art_update`: the app's images differ from those in Steam for a shortcut the user added; the app asks,
+  then calls `isd_steam_refresh_art`.
+- `flatpak_steam_command`: when Steam is a Flatpak, the one-line `flatpak override` it needs to start
+  other Flatpak apps, for the app to show. The library never runs it.
+- Results of add, refresh and remove list each account changed, with the helper's fields (`changed`,
+  `added`, `removed`, `shortcut_id`) and an `outcome`: `done`, `nothing_to_do`, `no_steam`,
+  `steam_may_be_running`.
+
+The files written are byte-identical to the Python helper's (`add_to_steam.py`, Steam Shortcut Standard
+v1 §7). `icesuite-desktop steam add|refresh|remove|status --config … [--user ID] [--steam-root DIR] [--yes]`
+is the helper's command line, output and exit codes, for the parity tests and for scripts.
+
+### session (P2)
+
+```c
+int isd_session_kind(const isd_context *ctx);      /* ISD_SESSION_DESKTOP, _GAME_MODE, _GAMESCOPE_NESTED, _STEAM_LAUNCHED */
+int isd_session_fullscreen(const isd_context *ctx, int app_setting);  /* 1 or 0 */
+```
+
+### windows (P2)
+
+```c
+isd_window_tag *isd_windows_tag_start(const isd_context *ctx, const char *request_json);
+void            isd_windows_tag_stop(isd_window_tag *tag);
+```
+
+### launch (P2)
+
+```c
+char *isd_launch_plan(const isd_context *ctx, const char *request_json);  /* the command, not run */
+char *isd_launch_host(const isd_context *ctx, const char *request_json);  /* {"pid": …} */
+```
+
+### sandbox (P3)
+
+```c
+char *isd_sandbox_permissions(const isd_context *ctx);
+char *isd_sandbox_check(const isd_context *ctx, const char *feature);
+```
+
+## Bindings
+
+- **C and C++:** the header; IceFin Player links `libicesuite_desktop.so.1` and parses results with
+  `QJsonDocument`.
+- **Kotlin (JVM):** `bindings/kotlin`, a JNA interface and a small `IceSuiteDesktop` class that owns the
+  context and frees every string. IceBreaker's desktop build already ships JNA 5.

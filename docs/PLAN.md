@@ -1,0 +1,62 @@
+# icesuite-desktop plan
+
+The working plan for icesuite-desktop 1.0, from the binding development plan (`plan/components/desktop.md`
+in the IceSuite planning folder, 28 November 2026; its Decisions are in [DECISIONS.md](DECISIONS.md)). The
+owner approved the start on 24 December; work began on 25 December. Each phase ends at a gate and a
+refinement pass (Wednesdays only); nothing moves on until both pass. The progress page is generated from
+the checkboxes below.
+
+**Schedule (25 Dec).** The master plan forecasts weeks 6–7 (28 Dec – 10 Jan) with 1.0 around 8 January. That
+is a forecast, not a deadline: icesuite-desktop goes into the 2.0s if it is ready and doesn't hold them up
+(their adoption starts in week 9). Starting on 25 Dec puts the work three days ahead of week 6, so the
+build itself fits. What decides the date is the review rhythm: refinement passes run only on Wednesdays
+(30 Dec, 6 Jan), and the gates are the owner's. **The forecast holds if** P0 and P1 are ready for the
+30 Dec pass and P2 and P3 for the 6 Jan pass, and the owner signs P4 off by 8 Jan. **What would break it:**
+the real-Steam half of P1's gate needs a signed-in Steam account in a lab guest, which only the owner can
+give (a sitting); and the remote (`Stealthx3/icesuite-desktop`) must exist before CI can run. **What brings it
+back:** the parity half of P1 doesn't wait for the real-Steam check, so P2 and P3 go on; the real-Steam
+check can join the owner's next sitting, and P3 can move into week 8 (the plan's slack week) without
+delaying any 2.0.
+
+## Phase 0 — Scaffold (start of week 6)
+- [x] **0.1** Local repository: LGPL-2.1-or-later, README, decision log, changelog, the standards vendored (Repo Structure, PII Redaction v1.1, Token & Usage v1.3, Progress Bar, Post-Mortem, VM Lab v1.4, Steam Shortcut v1), devkit 1.2.0 pinned
+- [ ] **0.2** The Rust workspace (`icesuite-desktop-core`, `-ffi`, `-cli`) and the C ABI: context, errors, strings, versions, `isd_context_info` (API in [API.md](API.md))
+- [ ] **0.3** The cbindgen header `include/icesuite_desktop.h`, checked for drift (`scripts/gen-header.sh --check`)
+- [ ] **0.4** The Kotlin binding (JNA) in `bindings/kotlin`, and a C++ and a Kotlin test program
+- [ ] **0.5** CI config (`.github/workflows/ci.yml`) for when the remote exists
+- [ ] **0.6** A lab guest from icesuite-lab's Rust image (base `rust`), with a JDK and the Kotlin compiler
+- [ ] **0.7** Gate: the C++ and the Kotlin test program each call the library and get the same answer, in a lab guest
+
+## Phase 1 — steam (week 6)
+- [ ] **1.1** The binary VDF reader and writer, with Python's dict-order semantics
+- [ ] **1.2** Discovery (native and Flatpak Steam, accounts), the shortcut ID, add, refresh, remove and status, as the helper does them
+- [ ] **1.3** `icesuite-desktop steam …`: the helper's commands, JSON output and exit codes
+- [ ] **1.4** The consent rules in the library: the first-run offer once with "Not now" remembered, Steam closed before Add and Remove, art refresh only on request with `art_update` in status, the Flatpak-Steam command shown and never run
+- [ ] **1.5** The C ABI and Kotlin binding for `steam_status`, `steam_add`, `steam_refresh_art`, `steam_remove`, `steam_decline_offer`
+- [ ] **1.6** The parity harness: every case in both apps' helper tests, run with the Python helper and the port on the same fake roots
+- [ ] **1.7** Gate (parity): byte-identical shortcut files, backups and art to the Python helper's on every case
+- [ ] **1.8** Gate (real Steam): a real Steam client in a lab guest shows the shortcut with all five images (needs a signed-in account: the owner's sitting)
+
+## Phase 2 — session, windows, launch (weeks 6–7)
+- [ ] **2.1** `session`: Game Mode, nested Gamescope, launched by Steam or plain desktop; the full-screen answer (from IceBreaker's `DesktopWindowMode`, `GameSessionEnvironment`)
+- [ ] **2.2** `windows`: Game Mode window tagging with the app's Steam app ID (from `GameModeWindowTagger`)
+- [ ] **2.3** `launch`: host launches through `flatpak-spawn --host`, the session's display and Steam Input variables passed on; direct outside a Flatpak (from `HostAppLaunch`, `LinuxLaunch`)
+- [ ] **2.4** C ABI and Kotlin binding for the three modules
+- [ ] **2.5** Gate: IceBreaker's tests for that code pass against the port; in a lab guest running nested Gamescope, a launched program's windows are tagged and shown
+
+## Phase 3 — sandbox and wording (week 7)
+- [ ] **3.1** `sandbox`: the permissions in force from `/.flatpak-info`, and each feature's check with the `flatpak override` command that fixes a gap (from `SandboxPermissions`)
+- [ ] **3.2** The shared message catalog: Add to Steam, quit Steam first, art refresh, a missing permission
+- [ ] **3.3** C ABI and Kotlin binding
+- [ ] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command
+
+## Phase 4 — 1.0 (week 7, around 8 January; the owner's)
+- [ ] **4.1** Documentation: consumer guide for C++, Kotlin and the Flatpak manifest
+- [ ] **4.2** Steam Shortcut Standard v1.1 drafted, pointing at icesuite-desktop (sent to the coordinating session; ai-assets is the owner's)
+- [ ] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab
+- [ ] **4.4** Tag 1.0 and publish through icesuite-release (owner)
+
+## Open items
+- The GitHub repository `Stealthx3/icesuite-desktop` (public, empty): the owner's, parked in SITTING-QUEUE.
+- icesuite-release has no reusable workflow for a Rust library (its reusable ones build Flatpaks, images, Jellyfin plug-ins and Windows apps); `ci.yml` is this repository's own until one exists.
+- Phase 1c's real-Steam test (icesuite-lab) hasn't run yet, so P1 has no lessons from it to take in.
