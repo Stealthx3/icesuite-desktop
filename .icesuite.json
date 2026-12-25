@@ -19,7 +19,13 @@
   },
   "lab": {
     "env": "lab.env",
-    "roles": ["main"]
+    "roles": [
+      "main",
+      "steam"
+    ],
+    "extraEnvs": [
+      "lab.steam.env"
+    ]
   },
   "progress": {
     "config": "progress.config.json"
