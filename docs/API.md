@@ -2,7 +2,7 @@
 
 The contract every binding follows. The header `include/icesuite_desktop.h` is generated from
 `crates/icesuite-desktop-ffi` by cbindgen and is the authority on signatures; this page explains the rules
-and the data. Status: **P0** (context, errors, info). Later phases add the module calls listed under
+and the data. Status: **P1** (context, errors, info, steam). Later phases add the module calls listed under
 *Planned*; their shapes here are the design and may still change before 1.0. The ABI is frozen at 1.0.
 
 ## Rules
@@ -58,9 +58,9 @@ the same on every thread. Create a new context to see a changed environment.
 
 `sandbox` is `"flatpak"` when the sandbox file exists or `FLATPAK_ID` is set, else `"none"`.
 
-## Planned
+## Modules
 
-### steam (P1)
+### steam (P1, built)
 
 ```c
 char *isd_steam_status(const isd_context *ctx);
@@ -77,15 +77,19 @@ the user to quit Steam first and passes their answer. Refresh never needs it and
 Status:
 
 ```json
-{"isd": 1, "steam": true, "added": false, "offer": true, "art_update": false,
- "installs": [{"root": "…", "flatpak": false, "reachable": true,
+{"isd": 1, "steam": true, "added": false, "offer": true, "art_update": false, "steam_running": false,
+ "installs": [{"root": "…", "flatpak": false,
                "accounts": [{"user": "12345", "present": false, "shortcut_id": 2876543210, "art_update": false}]}],
- "flatpak_steam_command": null}
+ "flatpak_steam_command": null, "steam_access_command": null}
 ```
 
 - `offer`: make the first-run offer now (Steam found, the app in no account, "Not now" not recorded).
 - `art_update`: the app's images differ from those in Steam for a shortcut the user added; the app asks,
   then calls `isd_steam_refresh_art`.
+- `steam_running`: what a Steam pid file says outside a sandbox; `null` inside one, where host processes
+  are invisible. Informational only: Add and Remove still need the user's confirmation.
+- `steam_access_command`: inside a Flatpak with no Steam visible, the `flatpak override` that grants
+  Steam's three folders (Steam Shortcut Standard §5), for the app to show.
 - `flatpak_steam_command`: when Steam is a Flatpak, the one-line `flatpak override` it needs to start
   other Flatpak apps, for the app to show. The library never runs it.
 - Results of add, refresh and remove list each account changed, with the helper's fields (`changed`,

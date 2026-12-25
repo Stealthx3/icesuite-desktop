@@ -10,6 +10,7 @@
 
 pub mod context;
 pub mod pyjson;
+pub mod steam;
 
 pub use context::{Context, Error, Options, Sandbox};
 

@@ -9,8 +9,18 @@ lib="$PWD/target/release"
 ln -sf libicesuite_desktop.so "$lib/libicesuite_desktop.so.1"
 out="$PWD/target/abi"; mkdir -p "$out"
 g++ -std=c++17 -Wall -Wextra -Werror -Iinclude tests/abi/abi_test.cpp -L"$lib" -licesuite_desktop -o "$out/abi_test"
+# A fake Steam root (native Steam, account 12345) and the app's package, rebuilt before each program.
+fake="$out/fake"
+reset_fake() {
+  rm -rf "$fake"; mkdir -p "$fake/fakehome/.local/share/Steam/userdata/12345/config" "$fake/pkg"
+  for f in capsule header hero logo icon; do printf '%s' "$f" > "$fake/pkg/$f.png"; done
+  printf '{"app_id": "io.github.stealthx3.example", "name": "Example", "tags": ["IceSuite"], "art": {"capsule": "capsule.png", "header": "header.png", "hero": "hero.png", "logo": "logo.png", "icon": "icon.png"}}' > "$fake/pkg/steam-shortcut.json"
+}
+export ISD_ABI_STEAM_OPTIONS="{\"app_id\": \"io.github.stealthx3.example\", \"env\": {}, \"flatpak_info\": \"/nonexistent\", \"home\": \"$fake/fakehome\", \"steam_config\": \"$fake/pkg/steam-shortcut.json\", \"state_dir\": \"$fake/state\"}"
+reset_fake
 LD_LIBRARY_PATH="$lib" "$out/abi_test" > "$out/cpp.txt"
 (cd bindings/kotlin && gradle -q --no-daemon :abi-test:installDist)
+reset_fake
 JAVA_OPTS="-Djna.library.path=$lib" tests/abi/kotlin/build/install/abi-test/bin/abi-test > "$out/kotlin.txt"
 readelf -d "$lib/libicesuite_desktop.so" | grep -q 'SONAME.*libicesuite_desktop.so.1' || { echo "gate-abi: soname is not libicesuite_desktop.so.1"; exit 1; }
 cat "$out/cpp.txt"

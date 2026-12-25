@@ -22,3 +22,4 @@ Before `up`: count running IceSuite guests on both URIs (at most 3; `lab-ti-*`, 
 - 2026-12-25: guest `lab-icesuite-desktop-main` created from base `rust` (20 GB overlay in `VMDisks`), provisioned
   with `scripts/provision.sh`; P0 gate passed. The desktop's SSH agent refuses to sign, so lab commands run
   with `SSH_AUTH_SOCK=` (the key file is used directly).
+- 2026-12-25: P1 build, parity run (16/16) and gate in the guest (slot from the coordinating session); shut down after.

@@ -19,7 +19,7 @@ use std::ffi::{CStr, CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
 
-use icesuite_desktop_core::Context;
+use icesuite_desktop_core::{Context, steam};
 
 /// ABI version: bumped on any incompatible change to the functions in this header (frozen at 1.0).
 pub const ISD_ABI_VERSION: u32 = 1;
@@ -169,14 +169,129 @@ pub unsafe extern "C" fn isd_context_free(ctx: *mut IsdContext) {
 /// `ctx` must be a live context.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn isd_context_info(ctx: *const IsdContext) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe { json_call(ctx, |c| Ok(c.info())) }
+}
+
+/// Runs a call that returns JSON on a context, handling NULLs, errors and panics.
+///
+/// # Safety
+/// `ctx` must be NULL or a live context.
+unsafe fn json_call(
+    ctx: *const IsdContext,
+    f: impl FnOnce(&Context) -> Result<serde_json::Value, String>,
+) -> *mut c_char {
     guard(ptr::null_mut(), || {
         clear_error();
         // SAFETY: forwarded from the caller.
-        match unsafe { context(ctx) } {
-            Ok(c) => give(c.info().to_string()),
+        match unsafe { context(ctx) }.and_then(f) {
+            Ok(v) => give(v.to_string()),
             Err(e) => {
                 set_error(e);
                 ptr::null_mut()
+            }
+        }
+    })
+}
+
+/// Reads a request argument as a steam request.
+///
+/// # Safety
+/// `request_json` must be NULL or a valid NUL-terminated string.
+unsafe fn steam_request(request_json: *const c_char) -> Result<steam::Request, String> {
+    // SAFETY: forwarded from the caller.
+    let text = unsafe { arg(request_json, "request") }?;
+    steam::Request::from_json(text).map_err(|e| e.to_string())
+}
+
+/// Steam's state for this app, as JSON: `steam`, `added`, `offer` (make the first-run offer now),
+/// `art_update` (new art for a shortcut the user added: ask, then call `isd_steam_refresh_art`),
+/// `steam_running` (null in a sandbox), `installs` with their `accounts`, `flatpak_steam_command` and
+/// `steam_access_command` (commands to show, never run). Reads only. Free with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_steam_status(ctx: *const IsdContext) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe { json_call(ctx, |c| steam::status(c).map_err(|e| e.to_string())) }
+}
+
+/// Adds the app's shortcut and its five images to each Steam account. `request_json`:
+/// `{"user": "12345", "steam_closed": true}` (both optional). Without `steam_closed: true` nothing is
+/// written and `outcome` is `"steam_may_be_running"`: ask the user to quit Steam first. Free the result
+/// with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_steam_add(
+    ctx: *const IsdContext,
+    request_json: *const c_char,
+) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            let r = steam_request(request_json)?;
+            steam::add(c, &r).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// Copies the app's images again for an existing shortcut; touches only the art, so Steam may be
+/// running. Call it only after the user agreed. Free the result with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_steam_refresh_art(
+    ctx: *const IsdContext,
+    request_json: *const c_char,
+) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            let r = steam_request(request_json)?;
+            steam::refresh_art(c, &r).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// Removes the app's shortcut and its images. Needs `steam_closed: true`, as `isd_steam_add`. Free the
+/// result with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_steam_remove(
+    ctx: *const IsdContext,
+    request_json: *const c_char,
+) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            let r = steam_request(request_json)?;
+            steam::remove(c, &r).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// Remembers the user's "Not now" to the first-run offer, so `offer` stays false. 0, or `ISD_ERROR`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_steam_decline_offer(ctx: *const IsdContext) -> i32 {
+    guard(ISD_ERROR, || {
+        clear_error();
+        // SAFETY: forwarded from the caller.
+        match unsafe { context(ctx) }
+            .and_then(|c| steam::decline_offer(c).map_err(|e| e.to_string()))
+        {
+            Ok(()) => 0,
+            Err(e) => {
+                set_error(e);
+                ISD_ERROR
             }
         }
     })
@@ -216,6 +331,21 @@ mod tests {
             assert!(last_error().starts_with("options:"));
             assert!(isd_context_info(ptr::null()).is_null());
             assert_eq!(last_error(), "context: NULL");
+        }
+    }
+
+    #[test]
+    fn steam_calls_report_errors() {
+        // SAFETY: valid arguments; every string is freed.
+        unsafe {
+            let ctx =
+                isd_context_new(c"{\"env\": {}, \"flatpak_info\": \"/nonexistent\"}".as_ptr());
+            assert!(isd_steam_status(ctx).is_null());
+            assert!(last_error().contains("steam_config"));
+            assert!(isd_steam_add(ctx, c"{\"bad\": 1}".as_ptr()).is_null());
+            assert!(last_error().starts_with("request:"));
+            assert_eq!(isd_steam_decline_offer(ctx), ISD_ERROR);
+            isd_context_free(ctx);
         }
     }
 

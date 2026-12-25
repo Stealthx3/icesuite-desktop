@@ -55,6 +55,46 @@ void isd_context_free(isd_context *ctx);
 // `ctx` must be a live context.
 char *isd_context_info(const isd_context *ctx);
 
+// Steam's state for this app, as JSON: `steam`, `added`, `offer` (make the first-run offer now),
+// `art_update` (new art for a shortcut the user added: ask, then call `isd_steam_refresh_art`),
+// `steam_running` (null in a sandbox), `installs` with their `accounts`, `flatpak_steam_command` and
+// `steam_access_command` (commands to show, never run). Reads only. Free with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context.
+char *isd_steam_status(const isd_context *ctx);
+
+// Adds the app's shortcut and its five images to each Steam account. `request_json`:
+// `{"user": "12345", "steam_closed": true}` (both optional). Without `steam_closed: true` nothing is
+// written and `outcome` is `"steam_may_be_running"`: ask the user to quit Steam first. Free the result
+// with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+char *isd_steam_add(const isd_context *ctx,
+                    const char *request_json);
+
+// Copies the app's images again for an existing shortcut; touches only the art, so Steam may be
+// running. Call it only after the user agreed. Free the result with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+char *isd_steam_refresh_art(const isd_context *ctx, const char *request_json);
+
+// Removes the app's shortcut and its images. Needs `steam_closed: true`, as `isd_steam_add`. Free the
+// result with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+char *isd_steam_remove(const isd_context *ctx,
+                       const char *request_json);
+
+// Remembers the user's "Not now" to the first-run offer, so `offer` stays false. 0, or `ISD_ERROR`.
+//
+// # Safety
+// `ctx` must be a live context.
+int32_t isd_steam_decline_offer(const isd_context *ctx);
+
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

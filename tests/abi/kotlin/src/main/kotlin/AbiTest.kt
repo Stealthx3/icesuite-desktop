@@ -22,5 +22,19 @@ fun main() {
     val none = lib.isd_context_info(null)
     println("null context ${if (none == null) "refused" else "accepted"}: ${lib.isd_last_error()}")
     lib.isd_string_free(none)
+    // P1: the steam calls on a fake Steam root (scripts/gate-abi.sh sets ISD_ABI_STEAM_OPTIONS).
+    System.getenv("ISD_ABI_STEAM_OPTIONS")?.let { opts ->
+        IceSuiteDesktop(opts).use { d ->
+            println("status ${d.steamStatus()}")
+            println("add-unconfirmed ${d.steamAdd(steamClosed = false)}")
+            println("add ${d.steamAdd(steamClosed = true)}")
+            println("status-added ${d.steamStatus()}")
+            println("refresh ${d.steamRefreshArt()}")
+            println("remove ${d.steamRemove(steamClosed = true)}")
+            d.steamDeclineOffer()
+            println("decline 0")
+            println("status-declined ${d.steamStatus()}")
+        }
+    }
     exitProcess(0)
 }

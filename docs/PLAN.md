@@ -2,21 +2,23 @@
 
 The working plan for icesuite-desktop 1.0, from the binding development plan (`plan/components/desktop.md`
 in the IceSuite planning folder, 28 November 2026; its Decisions are in [DECISIONS.md](DECISIONS.md)). The
-owner approved the start on 24 December; work began on 25 December. Each phase ends at a gate and a
-refinement pass (Wednesdays only); nothing moves on until both pass. The progress page is generated from
+owner approved the start on 24 December; work began on 25 December. Each phase ends at a gate; refinement
+pass R1 reviews the released library with IceBreaker's dependency set. The progress page is generated from
 the checkboxes below.
 
-**Schedule (25 Dec).** The master plan forecasts weeks 6–7 (28 Dec – 10 Jan) with 1.0 around 8 January. That
-is a forecast, not a deadline: icesuite-desktop goes into the 2.0s if it is ready and doesn't hold them up
-(their adoption starts in week 9). Starting on 25 Dec puts the work three days ahead of week 6, so the
-build itself fits. What decides the date is the review rhythm: refinement passes run only on Wednesdays
-(30 Dec, 6 Jan), and the gates are the owner's. **The forecast holds if** P0 and P1 are ready for the
-30 Dec pass and P2 and P3 for the 6 Jan pass, and the owner signs P4 off by 8 Jan. **What would break it:**
-the real-Steam half of P1's gate needs a signed-in Steam account in a lab guest, which only the owner can
-give (a sitting); and the remote (`Stealthx3/icesuite-desktop`) must exist before CI can run. **What brings it
-back:** the parity half of P1 doesn't wait for the real-Steam check, so P2 and P3 go on; the real-Steam
-check can join the owner's next sitting, and P3 can move into week 8 (the plan's slack week) without
-delaying any 2.0.
+**Schedule (25 Dec, revised).** The master plan forecasts weeks 6–7 (28 Dec – 10 Jan) with 1.0 around
+8 January. That is a forecast, not a deadline: icesuite-desktop goes into the 2.0s if it is ready and doesn't
+hold them up (their adoption starts in week 9). Starting on 25 Dec puts the build three days ahead of week 6,
+so P0–P3 fit before 8 January. Under the owner's chapter 6, refinement pass R1 runs set by set, once all of
+an application's dependency set is released. icesuite-desktop is therefore reviewed with IceBreaker's set
+after its own release, not phase by phase on Wednesdays. **The forecast holds if** P0–P3 pass their gates
+by about 6 January and the owner signs P4 off. **What would break it:** the real-Steam half of P1's gate
+needs a signed-in Steam account in a lab guest, which only the owner can give (a sitting); CI can't run
+until the remote (`Stealthx3/icesuite-desktop`) exists; and lab slots are shared under the three-guest cap.
+**What brings it back:** the parity half of P1 doesn't wait for the real-Steam check, so P2 and P3 go on.
+The real-Steam check joins the owner's next sitting, and P3 can move into week 8 (the plan's slack week)
+without delaying any 2.0. The modules are kept apart (one per file, each behind its own C calls) so that
+R1 can review and standardize them alongside IceBreaker's other foundations.
 
 ## Phase 0 — Scaffold (start of week 6)
 - [x] **0.1** Local repository: LGPL-2.1-or-later, README, decision log, changelog, the standards vendored (Repo Structure, PII Redaction v1.1, Token & Usage v1.3, Progress Bar, Post-Mortem, VM Lab v1.4, Steam Shortcut v1), devkit 1.2.0 pinned
@@ -25,16 +27,16 @@ delaying any 2.0.
 - [x] **0.4** The Kotlin binding (JNA) in `bindings/kotlin`, and a C++ and a Kotlin test program
 - [x] **0.5** CI config (`.github/workflows/ci.yml`) for when the remote exists
 - [x] **0.6** A lab guest from icesuite-lab's Rust image (base `rust`), with a JDK and the Kotlin compiler
-- [ ] **0.7** Gate: the C++ and the Kotlin test program each call the library and get the same answer, in a lab guest. Passed in the lab 25 Dec (`docs/gates/P0.md`); review and sign-off pending
+- [x] **0.7** Gate: the C++ and the Kotlin test program each call the library and get the same answer, in a lab guest. Passed in the lab 25 Dec (`docs/gates/P0.md`); reviewed and merged by the coordinating session 25 Dec
 
 ## Phase 1 — steam (week 6)
-- [ ] **1.1** The binary VDF reader and writer, with Python's dict-order semantics
-- [ ] **1.2** Discovery (native and Flatpak Steam, accounts), the shortcut ID, add, refresh, remove and status, as the helper does them
-- [ ] **1.3** `icesuite-desktop steam …`: the helper's commands, JSON output and exit codes
-- [ ] **1.4** The consent rules in the library: the first-run offer once with "Not now" remembered, Steam closed before Add and Remove, art refresh only on request with `art_update` in status, the Flatpak-Steam command shown and never run
-- [ ] **1.5** The C ABI and Kotlin binding for `steam_status`, `steam_add`, `steam_refresh_art`, `steam_remove`, `steam_decline_offer`
-- [ ] **1.6** The parity harness: every case in both apps' helper tests, run with the Python helper and the port on the same fake roots
-- [ ] **1.7** Gate (parity): byte-identical shortcut files, backups and art to the Python helper's on every case
+- [x] **1.1** The binary VDF reader and writer, with Python's dict-order semantics
+- [x] **1.2** Discovery (native and Flatpak Steam, accounts), the shortcut ID, add, refresh, remove and status, as the helper does them
+- [x] **1.3** `icesuite-desktop steam …`: the helper's commands, JSON output and exit codes
+- [x] **1.4** The consent rules in the library: the first-run offer once with "Not now" remembered, Steam closed before Add and Remove, art refresh only on request with `art_update` in status, the Flatpak-Steam command shown and never run
+- [x] **1.5** The C ABI and Kotlin binding for `steam_status`, `steam_add`, `steam_refresh_art`, `steam_remove`, `steam_decline_offer`
+- [x] **1.6** The parity harness: every case in both apps' helper tests, run with the Python helper and the port on the same fake roots
+- [ ] **1.7** Gate (parity): byte-identical shortcut files, backups and art to the Python helper's on every case. Passed in the lab 25 Dec, 16 cases and 66 steps (`docs/gates/P1.md`); review pending
 - [ ] **1.8** Gate (real Steam): a real Steam client in a lab guest shows the shortcut with all five images (needs a signed-in account: the owner's sitting)
 
 ## Phase 2 — session, windows, launch (weeks 6–7)
@@ -59,4 +61,4 @@ delaying any 2.0.
 ## Open items
 - The GitHub repository `Stealthx3/icesuite-desktop` (public, empty): the owner's, parked in SITTING-QUEUE.
 - icesuite-release has no reusable workflow for a Rust library (its reusable ones build Flatpaks, images, Jellyfin plug-ins and Windows apps); `ci.yml` is this repository's own until one exists.
-- Phase 1c's real-Steam test (icesuite-lab) hasn't run yet, so P1 has no lessons from it to take in.
+- Phase 1c's real-Steam test (icesuite-lab) hasn't run yet, so P1 has no lessons from it to take in; 1.8 is the first real-Steam check.
