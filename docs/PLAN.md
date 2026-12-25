@@ -53,9 +53,9 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [ ] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command. Passed in the lab 25 Dec: 7 files, 63 checks (`docs/gates/P3.md`); review pending
 
 ## Phase 4 — 1.0 (week 7, around 8 January; the owner's)
-- [ ] **4.1** Documentation: consumer guide for C++, Kotlin and the Flatpak manifest
-- [ ] **4.2** Steam Shortcut Standard v1.1 drafted, pointing at icesuite-desktop (sent to the coordinating session; ai-assets is the owner's)
-- [ ] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab
+- [x] **4.1** Documentation: consumer guide for C++, Kotlin and the Flatpak manifest (`docs/CONSUMERS.md`); 1.0 readiness (`docs/RELEASE-1.0.md`)
+- [x] **4.2** Steam Shortcut Standard v1.1 drafted, pointing at icesuite-desktop (`docs/standards/drafts/`; sent to the coordinating session; ai-assets is the owner's). The real-Steam lessons join it after the sitting
+- [ ] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab. Passed on a fake Steam 25 Dec, 23/23 (`docs/gates/P4.md`); review and the owner's 1.0 gate pending
 - [ ] **4.4** Tag 1.0 and publish through icesuite-release (owner)
 
 ## Open items

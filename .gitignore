@@ -28,3 +28,10 @@ CLAUDE.local.md
 
 # Lab guests live in the libvirt pool, never in the repo
 .lab/
+
+# Sample apps
+samples/compose/build/
+samples/compose/.gradle/
+samples/compose/.kotlin/
+bindings/kotlin/.gradle/
+bindings/kotlin/.kotlin/

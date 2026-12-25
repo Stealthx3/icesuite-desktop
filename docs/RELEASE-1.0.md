@@ -1,0 +1,45 @@
+# icesuite-desktop 1.0 — readiness
+
+Prepared 25 Dec 2026 for the owner's 1.0 gate. The tag, the release and publishing are the owner's.
+
+## Gates
+
+| Phase | Gate | State | Evidence |
+| --- | --- | --- | --- |
+| P0 Scaffold | C++ and Kotlin programs agree, in a lab guest | Passed, merged | `docs/gates/P0.md` |
+| P1 steam | Byte-identical to the Python helper on every case | Passed (16 cases, 66 steps), merged | `docs/gates/P1.md` |
+| P1 steam | A real Steam client shows the shortcut and its five images | **Waiting for the owner's sitting** (guest ready) | `tests/real-steam/SITTING.md` |
+| P2 session, windows, launch | IceBreaker's tests pass against the port; launched windows tagged | Passed (11/11; tagging on Xvfb, option c), merged | `docs/gates/P2.md` |
+| P3 sandbox, wording | Every feature names the missing permission and the right command | Passed (7 files, 63 checks), merged | `docs/gates/P3.md` |
+| P4 1.0 | The sample Qt and Compose apps add themselves to Steam in the lab | Passed (23/23, fake Steam) | `docs/gates/P4.md` |
+
+`scripts/gate.sh` runs all of it except the samples (`tests/samples/run.sh`) and the Xvfb tagging test
+(`tests/gamescope/tag-test.sh xvfb`). On main it runs fmt, clippy `-D warnings`, 60 unit tests, the header
+drift check, the C++ and Kotlin programs, 13 Kotlin tests, parity and the sandbox gate.
+
+## What 1.0 holds
+
+- The C ABI (`libicesuite_desktop.so.1`, ABI 1, 30 functions) with its generated header, and the Kotlin
+  (JNA) binding.
+- Five modules: `steam`, `session`, `windows`, `launch`, `sandbox`, plus the shared wording (56 English texts).
+- `icesuite-desktop`, the command line, including v1's helper commands for scripts.
+- Documentation: `docs/API.md`, `docs/CONSUMERS.md`, the Steam Shortcut Standard v1.1 draft.
+
+## What waits on the owner
+
+1. **The real-Steam sitting** (PLAN 1.8, about 40 min), first on the sign-off list.
+2. **The GitHub repository** `Stealthx3/icesuite-desktop`, public and empty (sitting-queue row 75), so CI can run.
+3. **The repository's `CLAUDE.md`**: auto mode blocked the session from writing it; the draft is in the
+   coordinator's notes.
+4. **The Steam Shortcut Standard v1.1** in ai-assets, from `docs/standards/drafts/`, after the sitting's lessons.
+5. **The 1.0 gate and the tag** `v1.0.0`, and publishing through icesuite-release (the release itself:
+   a source tarball and a built `.so` with the header; no reusable library workflow exists yet).
+6. **Refinement pass R1** with IceBreaker's dependency set, after the release (owner's chapter 6).
+
+## Known limits in 1.0
+
+- Nested Gamescope wasn't run in the lab (software Vulkan); the Game Mode check is in IceBreaker 2.0's beta on
+  the owner's Deck.
+- Linux only; Windows is 1.1 (WS7).
+- The Flatpak module in `docs/CONSUMERS.md` is a sketch until an app's 2.0 builds it.
+- The wording is English only.
