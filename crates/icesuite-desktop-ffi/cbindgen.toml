@@ -13,6 +13,8 @@ usize_is_size_t = true
 
 [export.rename]
 "IsdContext" = "isd_context"
+"IsdWindowTag" = "isd_window_tag"
+"IsdProcess" = "isd_process"
 
 [enum]
 prefix_with_name = true

@@ -40,11 +40,11 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [ ] **1.8** Gate (real Steam): a real Steam client in a lab guest shows the shortcut with all five images (needs a signed-in account: the owner's sitting)
 
 ## Phase 2 — session, windows, launch (weeks 6–7)
-- [ ] **2.1** `session`: Game Mode, nested Gamescope, launched by Steam or plain desktop; the full-screen answer (from IceBreaker's `DesktopWindowMode`, `GameSessionEnvironment`)
-- [ ] **2.2** `windows`: Game Mode window tagging with the app's Steam app ID (from `GameModeWindowTagger`)
-- [ ] **2.3** `launch`: host launches through `flatpak-spawn --host`, the session's display and Steam Input variables passed on; direct outside a Flatpak (from `HostAppLaunch`, `LinuxLaunch`)
-- [ ] **2.4** C ABI and Kotlin binding for the three modules
-- [ ] **2.5** Gate: IceBreaker's tests for that code pass against the port; in a lab guest running nested Gamescope, a launched program's windows are tagged and shown
+- [x] **2.1** `session`: Game Mode, nested Gamescope, launched by Steam or plain desktop; the full-screen answer (from IceBreaker's `DesktopWindowMode`, `GameSessionEnvironment`)
+- [x] **2.2** `windows`: Game Mode window tagging with the app's Steam app ID (from `GameModeWindowTagger`)
+- [x] **2.3** `launch`: host launches through `flatpak-spawn --host`, the session's display and Steam Input variables passed on; direct outside a Flatpak (from `HostAppLaunch`, `LinuxLaunch`)
+- [x] **2.4** C ABI and Kotlin binding for the three modules
+- [ ] **2.5** Gate: IceBreaker's tests for that code pass against the port; in a lab guest running nested Gamescope, a launched program's windows are tagged and shown. IceBreaker's tests pass (11/11) and tagging passes on Xvfb with Game Mode's environment; nested Gamescope can't run on the guests' software Vulkan, so the coordinating session accepted the Xvfb run (option c, 25 Dec) and the real check goes to IceBreaker 2.0's beta on the owner's Deck (`docs/gates/P2.md`)
 
 ## Phase 3 — sandbox and wording (week 7)
 - [x] **3.1** `sandbox`: the permissions in force from `/.flatpak-info`, and each feature's check with the `flatpak override` command that fixes a gap (from `SandboxPermissions`)
@@ -61,4 +61,5 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 ## Open items
 - The GitHub repository `Stealthx3/icesuite-desktop` (public, empty): the owner's, parked in SITTING-QUEUE.
 - icesuite-release has no reusable workflow for a Rust library (its reusable ones build Flatpaks, images, Jellyfin plug-ins and Windows apps); `ci.yml` is this repository's own until one exists.
+- Nested Gamescope in a lab guest needs a GPU-backed Vulkan device: a Fedora base after the second lab host arrives. Meanwhile the Deck check is in IceBreaker 2.0's beta checklist.
 - Phase 1c's real-Steam test (icesuite-lab) hasn't run yet, so P1 has no lessons from it to take in; 1.8 is the first real-Steam check.

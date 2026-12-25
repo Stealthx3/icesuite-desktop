@@ -4,6 +4,9 @@
 //!   icesuite-desktop info [--options JSON]      what the library is and sees (JSON)
 //!   icesuite-desktop version
 //!   icesuite-desktop steam add|refresh|remove|status --config FILE [--user ID] [--steam-root DIR] [--yes]
+//!   icesuite-desktop session                    the session as this process sees it (JSON)
+//!   icesuite-desktop windows-tag [--seconds N]  tag new windows for N seconds (default 10); prints the count
+//!   icesuite-desktop launch [--plan] JSON       start (or only plan) a host launch; waits and prints its status
 //!   icesuite-desktop sandbox permissions | check FEATURE   the sandbox's permissions, or one feature (JSON)
 //!   icesuite-desktop message KEY [ARGS_JSON]   one message from the shared wording
 //!   icesuite-desktop app-steam status|add|refresh|remove|decline [--options JSON] [--steam-closed] [--user ID]
@@ -21,7 +24,7 @@ use std::process::ExitCode;
 use icesuite_desktop_core::Context;
 use icesuite_desktop_core::steam::helper::{self, Op};
 
-const USAGE: &str = "usage: icesuite-desktop info [--options JSON] | version | sandbox permissions|check FEATURE | message KEY [ARGS_JSON] | steam ... | app-steam ...";
+const USAGE: &str = "usage: icesuite-desktop info [--options JSON] | version | session | windows-tag [--seconds N] | launch [--plan] REQUEST_JSON | sandbox permissions|check FEATURE | message KEY [ARGS_JSON] | steam ... | app-steam ...";
 const STEAM_USAGE: &str = "usage: icesuite-desktop steam [-h] --config CONFIG [--user USER] [--steam-root STEAM_ROOT] [--yes]\n                              {add,refresh,remove,status}";
 
 fn main() -> ExitCode {
@@ -33,6 +36,9 @@ fn main() -> ExitCode {
         }
         Some("info") => info(&args[1..]),
         Some("steam") => steam(&args[1..]),
+        Some("session") => session_cmd(),
+        Some("windows-tag") => windows_tag(&args[1..]),
+        Some("launch") => launch_cmd(&args[1..]),
         Some("sandbox") => sandbox_cmd(&args[1..]),
         Some("message") => message_cmd(&args[1..]),
         Some("app-steam") => app_steam(&args[1..]),
@@ -172,6 +178,91 @@ fn steam(args: &[String]) -> ExitCode {
     let _ = std::io::stdout().write_all(run.stdout.as_bytes());
     let _ = std::io::stderr().write_all(run.stderr.as_bytes());
     ExitCode::from(run.code)
+}
+
+fn session_cmd() -> ExitCode {
+    match Context::new(Default::default()) {
+        Ok(c) => {
+            println!("{}", icesuite_desktop_core::session::info(&c, false, None));
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn windows_tag(args: &[String]) -> ExitCode {
+    use icesuite_desktop_core::window_tag;
+    let secs: u64 = match args {
+        [] => 10,
+        [f, n] if f == "--seconds" => match n.parse() {
+            Ok(n) => n,
+            Err(_) => {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            }
+        },
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let r = Context::new(Default::default())
+        .and_then(|c| window_tag::start(&c, &window_tag::Request::default()));
+    match r {
+        Ok(mut t) => {
+            println!(
+                "{{\"active\": {}, \"steam_app_id\": {}}}",
+                t.active(),
+                t.app_id().map_or("null".into(), |n| n.to_string())
+            );
+            std::thread::sleep(std::time::Duration::from_secs(secs));
+            let n = t.tagged();
+            t.stop();
+            println!("{{\"tagged\": {n}}}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn launch_cmd(args: &[String]) -> ExitCode {
+    use icesuite_desktop_core::launch;
+    let (plan_only, json) = match args {
+        [f, j] if f == "--plan" => (true, j),
+        [j] => (false, j),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let r = Context::new(Default::default()).and_then(|c| {
+        let req = launch::Request::from_json(Some(json))?;
+        if plan_only {
+            return Ok(launch::plan(&c, &req).to_json());
+        }
+        let (plan, p) = launch::start(&c, &req)?;
+        let code = p.wait(std::time::Duration::from_secs(u64::MAX / 4));
+        let mut v = plan.to_json();
+        v["pid"] = serde_json::json!(p.pid());
+        v["exit"] = serde_json::json!(code);
+        Ok(v)
+    });
+    match r {
+        Ok(v) => {
+            println!("{v}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            ExitCode::from(1)
+        }
+    }
 }
 
 /// The library's steam calls, as an app makes them.
