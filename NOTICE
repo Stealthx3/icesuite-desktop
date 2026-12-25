@@ -14,3 +14,6 @@ You should have received a copy of the GNU Lesser General Public License along
 with this library (see the LICENSE file); if not, see <https://www.gnu.org/licenses/>.
 
 SPDX-License-Identifier: LGPL-2.1-or-later
+
+The sample apps in samples/qt and samples/compose start from icesuite-release's samples (Copyright (C) 2026
+Stealthx3, MIT License; the full text is in samples/LICENSE-MIT).
