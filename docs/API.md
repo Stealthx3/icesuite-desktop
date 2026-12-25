@@ -40,7 +40,7 @@ Options (every field optional):
 | --- | --- | --- |
 | `app_id` | `$FLATPAK_ID` | The app's ID (`io.github.stealthx3.icebreaker-client`) |
 | `steam_config` | `/app/share/<app_id>/steam/steam-shortcut.json` inside a Flatpak | The Steam Shortcut Standard config: name, launch arguments, tags, the five images |
-| `state_dir` | `$XDG_STATE_HOME/icesuite-desktop` (per app inside a Flatpak) | Where "Not now" for the first-run offer is remembered |
+| `state_dir` | `$XDG_STATE_HOME/icesuite-desktop/<app_id>` (`~/.local/state` when unset) | Where "Not now" for the first-run offer is remembered |
 | `env` | the process environment, read once | Replaces the environment the context sees (tests) |
 | `home` | `$HOME` from `env` | The home folder Steam is searched in |
 | `steam_root` | `$ICESUITE_DESKTOP_STEAM_ROOT`, else searched | One Steam install instead of searching (tests) |

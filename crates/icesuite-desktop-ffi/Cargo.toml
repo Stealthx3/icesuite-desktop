@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+[package]
+name = "icesuite-desktop-ffi"
+description = "icesuite-desktop C ABI: the shared library apps bundle"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "icesuite_desktop"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+icesuite-desktop-core.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -20,12 +20,12 @@ delaying any 2.0.
 
 ## Phase 0 — Scaffold (start of week 6)
 - [x] **0.1** Local repository: LGPL-2.1-or-later, README, decision log, changelog, the standards vendored (Repo Structure, PII Redaction v1.1, Token & Usage v1.3, Progress Bar, Post-Mortem, VM Lab v1.4, Steam Shortcut v1), devkit 1.2.0 pinned
-- [ ] **0.2** The Rust workspace (`icesuite-desktop-core`, `-ffi`, `-cli`) and the C ABI: context, errors, strings, versions, `isd_context_info` (API in [API.md](API.md))
-- [ ] **0.3** The cbindgen header `include/icesuite_desktop.h`, checked for drift (`scripts/gen-header.sh --check`)
-- [ ] **0.4** The Kotlin binding (JNA) in `bindings/kotlin`, and a C++ and a Kotlin test program
-- [ ] **0.5** CI config (`.github/workflows/ci.yml`) for when the remote exists
-- [ ] **0.6** A lab guest from icesuite-lab's Rust image (base `rust`), with a JDK and the Kotlin compiler
-- [ ] **0.7** Gate: the C++ and the Kotlin test program each call the library and get the same answer, in a lab guest
+- [x] **0.2** The Rust workspace (`icesuite-desktop-core`, `-ffi`, `-cli`) and the C ABI: context, errors, strings, versions, `isd_context_info` (API in [API.md](API.md))
+- [x] **0.3** The cbindgen header `include/icesuite_desktop.h`, checked for drift (`scripts/gen-header.sh --check`)
+- [x] **0.4** The Kotlin binding (JNA) in `bindings/kotlin`, and a C++ and a Kotlin test program
+- [x] **0.5** CI config (`.github/workflows/ci.yml`) for when the remote exists
+- [x] **0.6** A lab guest from icesuite-lab's Rust image (base `rust`), with a JDK and the Kotlin compiler
+- [ ] **0.7** Gate: the C++ and the Kotlin test program each call the library and get the same answer, in a lab guest. Passed in the lab 25 Dec (`docs/gates/P0.md`); review and sign-off pending
 
 ## Phase 1 — steam (week 6)
 - [ ] **1.1** The binary VDF reader and writer, with Python's dict-order semantics
