@@ -1,0 +1,41 @@
+{
+  "gpus": [
+    {
+      "node": "renderD128",
+      "card": "card0",
+      "kernel_driver": "virtio-pci",
+      "pci_vendor": 6900,
+      "pci_device": 4176,
+      "dev": [
+        226,
+        128
+      ],
+      "accessible": true
+    }
+  ],
+  "vaapi": {
+    "ok": [
+      {
+        "node": "renderD128",
+        "driver": "virtio_gpu",
+        "result": {
+          "err": {
+            "reason": "library_missing",
+            "detail": "no VA-API driver virtio_gpu in /usr/lib/x86_64-linux-gnu/dri (vaInitialize failed with status 0xffffffff)"
+          }
+        }
+      }
+    ]
+  },
+  "vulkan": {
+    "err": {
+      "reason": "library_missing",
+      "detail": "vkCreateInstance: Unable to find a Vulkan driver"
+    }
+  },
+  "drivers": {
+    "va_dirs": [
+      "/usr/lib/x86_64-linux-gnu/dri"
+    ]
+  }
+}

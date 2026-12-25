@@ -2,7 +2,12 @@
 
 All notable changes to icesuite-desktop. The format follows Keep a Changelog; versions follow SemVer.
 
-## Unreleased
+## Unreleased (1.1, after the 1.0 tag)
+
+### Added
+- The IceCaps Kotlin binding (`io.github.stealthx3.icesuite.caps`: `IceCaps.live()` / `fixture(dir)`, `IceCapsSnapshot`), tested against IceCaps c563e35's deck, desk and living-room fixtures.
+
+## 1.0 candidate
 
 ### Added
 - The repository, its plan, decision log and vendored standards.
