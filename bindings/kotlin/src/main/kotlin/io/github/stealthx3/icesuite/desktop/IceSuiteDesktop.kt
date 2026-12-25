@@ -3,7 +3,9 @@ package io.github.stealthx3.icesuite.desktop
 
 import com.sun.jna.Library
 import com.sun.jna.Native
+import com.sun.jna.NativeLong
 import com.sun.jna.Pointer
+import com.sun.jna.ptr.IntByReference
 
 /** The C ABI, one to one (include/icesuite_desktop.h). Use [IceSuiteDesktop] instead. */
 @Suppress("FunctionName")
@@ -20,6 +22,21 @@ interface IsdNative : Library {
     fun isd_steam_refresh_art(ctx: Pointer?, requestJson: String?): Pointer?
     fun isd_steam_remove(ctx: Pointer?, requestJson: String?): Pointer?
     fun isd_steam_decline_offer(ctx: Pointer?): Int
+    fun isd_session_kind(ctx: Pointer?): Int
+    fun isd_session_fullscreen(ctx: Pointer?, appSetting: Int, override: Int): Int
+    fun isd_session_override_from_args(argv: Array<String>?, argc: NativeLong): Int
+    fun isd_session_info(ctx: Pointer?, appSetting: Int, override: Int): Pointer?
+    fun isd_session_spawn_options(ctx: Pointer?): Pointer?
+    fun isd_windows_tag_start(ctx: Pointer?, requestJson: String?): Pointer?
+    fun isd_windows_tag_active(tag: Pointer?): Int
+    fun isd_windows_tag_count(tag: Pointer?): Int
+    fun isd_windows_tag_stop(tag: Pointer?)
+    fun isd_launch_plan(ctx: Pointer?, requestJson: String?): Pointer?
+    fun isd_launch_start(ctx: Pointer?, requestJson: String?): Pointer?
+    fun isd_process_pid(p: Pointer?): Long
+    fun isd_process_wait(p: Pointer?, timeoutMs: Int, exitCode: IntByReference?): Int
+    fun isd_process_terminate(p: Pointer?): Int
+    fun isd_process_free(p: Pointer?)
 
     companion object {
         /** Loads `libicesuite_desktop.so` from `jna.library.path` or the system's library path. */
@@ -68,6 +85,37 @@ class IceSuiteDesktop(optionsJson: String? = null) : AutoCloseable {
         if (lib.isd_steam_decline_offer(live()) != 0) throw IsdException(lib.isd_last_error())
     }
 
+    /** Where the app runs. */
+    enum class SessionKind { DESKTOP, GAME_MODE, GAMESCOPE_NESTED, STEAM_LAUNCHED }
+
+    /** Where the app runs: Game Mode, nested Gamescope, launched by Steam, or a plain desktop. */
+    fun sessionKind(): SessionKind {
+        val k = lib.isd_session_kind(live())
+        return SessionKind.entries.getOrNull(k) ?: throw IsdException(lib.isd_last_error())
+    }
+
+    /** Whether to open full screen: always under Gamescope, else [override] when given, else [setting]. */
+    fun sessionFullscreen(setting: Boolean, override: Boolean?): Boolean =
+        lib.isd_session_fullscreen(live(), if (setting) 1 else 0, tri(override)) == 1
+
+    /** The session as JSON: `kind`, `gamescope`, `steam_launched`, `steam_app_id`, `fullscreen`. */
+    fun sessionInfo(setting: Boolean = false, override: Boolean? = null): String =
+        take(lib.isd_session_info(live(), if (setting) 1 else 0, tri(override)))
+
+    /** The `flatpak-spawn --host` options for the app's display and Steam session. */
+    fun sessionSpawnOptions(): List<String> = stringArray(take(lib.isd_session_spawn_options(live())), "options")
+
+    /** Starts tagging new top-level windows for Gamescope; see [WindowTag]. */
+    fun windowsTagStart(requestJson: String? = null): WindowTag =
+        WindowTag(lib, lib.isd_windows_tag_start(live(), requestJson) ?: throw IsdException(lib.isd_last_error()))
+
+    /** The command a launch would run, as JSON (`argv`, `cwd`, `via`), without running it. */
+    fun launchPlan(requestJson: String): String = take(lib.isd_launch_plan(live(), requestJson))
+
+    /** Starts a host program; `requestJson`: `{"argv": [...], "cwd": ..., "flatpak": ..., "log": ...}`. */
+    fun launchStart(requestJson: String): HostProcess =
+        HostProcess(lib, lib.isd_launch_start(live(), requestJson) ?: throw IsdException(lib.isd_last_error()))
+
     override fun close() {
         lib.isd_context_free(ctx)
         ctx = null
@@ -85,16 +133,91 @@ class IceSuiteDesktop(optionsJson: String? = null) : AutoCloseable {
         }
     }
 
+    private fun tri(b: Boolean?): Int = when (b) { null -> UNSET; true -> 1; false -> 0 }
+
     private fun request(steamClosed: Boolean, user: String?): String {
         val u = user?.let { ", \"user\": \"" + it.filter { c -> c.isDigit() } + "\"" } ?: ""
         return "{\"steam_closed\": $steamClosed$u}"
     }
 
     companion object {
+        private const val UNSET = -1
+
+        /** The full-screen override in an app's command line: `--fullscreen` true, `--windowed` false, else null. */
+        fun overrideFromArgs(args: Array<String>): Boolean? =
+            when (IsdNative.INSTANCE.isd_session_override_from_args(args, NativeLong(args.size.toLong()))) {
+                1 -> true
+                0 -> false
+                else -> null
+            }
+
+        /** Reads the string array [key] from a result object (the library's JSON is plain and ours). */
+        internal fun stringArray(json: String, key: String): List<String> {
+            val start = json.indexOf("\"$key\":[").takeIf { it >= 0 } ?: return emptyList()
+            val out = mutableListOf<String>()
+            var i = start + key.length + 4
+            val sb = StringBuilder()
+            while (i < json.length && json[i] != ']') {
+                if (json[i] == '"') {
+                    i++
+                    sb.setLength(0)
+                    while (json[i] != '"') {
+                        if (json[i] == '\\') {
+                            i++
+                            when (json[i]) {
+                                'n' -> sb.append('\n'); 't' -> sb.append('\t'); 'r' -> sb.append('\r')
+                                'b' -> sb.append('\b'); 'f' -> sb.append('\u000c')
+                                'u' -> { sb.append(json.substring(i + 1, i + 5).toInt(16).toChar()); i += 4 }
+                                else -> sb.append(json[i])
+                            }
+                        } else sb.append(json[i])
+                        i++
+                    }
+                    out += sb.toString()
+                }
+                i++
+            }
+            return out
+        }
+
         /** The library's release version. */
         val version: String get() = IsdNative.INSTANCE.isd_version()
 
         /** The ABI version the library was built with. */
         val abiVersion: Int get() = IsdNative.INSTANCE.isd_abi_version()
+    }
+}
+
+/** Tags new top-level windows with the app's Steam app ID while open. Close it when the launch ends. */
+class WindowTag internal constructor(private val lib: IsdNative, private var tag: Pointer?) : AutoCloseable {
+    /** Whether it is tagging (false outside Gamescope or without an app ID). */
+    val active: Boolean get() = lib.isd_windows_tag_active(tag) == 1
+
+    /** How many windows it has tagged. */
+    val count: Int get() = lib.isd_windows_tag_count(tag)
+
+    override fun close() {
+        lib.isd_windows_tag_stop(tag)
+        tag = null
+    }
+}
+
+/** A host program the library started. Closing the handle doesn't stop the program. */
+class HostProcess internal constructor(private val lib: IsdNative, private var p: Pointer?) : AutoCloseable {
+    /** The process ID (of `flatpak-spawn` inside a sandbox). */
+    val pid: Long get() = lib.isd_process_pid(p)
+
+    /** The exit status once it has exited (waiting up to [timeoutMs]), else null. */
+    fun waitFor(timeoutMs: Int = 0): Int? {
+        val code = IntByReference()
+        return if (lib.isd_process_wait(p, timeoutMs, code) == 1) code.value else null
+    }
+
+    /** Asks the program to stop. */
+    fun terminate(): Boolean = lib.isd_process_terminate(p) == 1
+
+    override fun close() {
+        lib.isd_process_free(p)
+        p = null
     }
 }

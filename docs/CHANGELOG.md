@@ -8,3 +8,4 @@ All notable changes to icesuite-desktop. The format follows Keep a Changelog; ve
 - The repository, its plan, decision log and vendored standards.
 - The Rust workspace and C ABI: contexts, errors, strings, versions, `isd_context_info`; the generated header `include/icesuite_desktop.h`; the Kotlin (JNA) binding; C++ and Kotlin test programs; CI config.
 - `steam`: the Python helper ported (binary VDF, discovery, add, refresh, remove, status), byte-identical on 16 parity cases; `icesuite-desktop steam` with the helper's command line; the consent rules in the library; `isd_steam_status`, `isd_steam_add`, `isd_steam_refresh_art`, `isd_steam_remove`, `isd_steam_decline_offer` and their Kotlin methods.
+- `session` (kind, full screen, spawn options), `windows` (Game Mode window tagging, on x11rb), `launch` (host launches through `flatpak-spawn --host`, with a process handle), their C calls and Kotlin methods; `icesuite-desktop session`, `windows-tag` and `launch`.

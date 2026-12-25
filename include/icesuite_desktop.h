@@ -13,8 +13,30 @@
 // A call failed (bad arguments or an internal error); see `isd_last_error`.
 #define ISD_ERROR -1
 
+// Input: no value given (`isd_session_fullscreen`'s override). Output: `isd_session_override_from_args`
+// found no flag.
+#define ISD_UNSET -1
+
+// `isd_session_kind`: a plain desktop.
+#define ISD_SESSION_DESKTOP 0
+
+// `isd_session_kind`: SteamOS's Game Mode.
+#define ISD_SESSION_GAME_MODE 1
+
+// `isd_session_kind`: Gamescope nested on a desktop.
+#define ISD_SESSION_GAMESCOPE_NESTED 2
+
+// `isd_session_kind`: launched by Steam, outside Gamescope.
+#define ISD_SESSION_STEAM_LAUNCHED 3
+
 // An app's context.
 typedef struct isd_context isd_context;
+
+// A started host program.
+typedef struct isd_process isd_process;
+
+// A window tagger.
+typedef struct isd_window_tag isd_window_tag;
 
 #ifdef __cplusplus
 extern "C" {
@@ -94,6 +116,118 @@ char *isd_steam_remove(const isd_context *ctx,
 // # Safety
 // `ctx` must be a live context.
 int32_t isd_steam_decline_offer(const isd_context *ctx);
+
+// Where the app runs: one of `ISD_SESSION_*`, or `ISD_ERROR`.
+//
+// # Safety
+// `ctx` must be a live context.
+int32_t isd_session_kind(const isd_context *ctx);
+
+// Whether to open full screen: always under Gamescope; elsewhere `override_` when given (0 or 1), else
+// `app_setting` (0 or 1). Pass `ISD_UNSET` for no override. Returns 1, 0 or `ISD_ERROR`.
+//
+// # Safety
+// `ctx` must be a live context.
+int32_t isd_session_fullscreen(const isd_context *ctx,
+                               int32_t app_setting,
+                               int32_t override_);
+
+// The full-screen override in an app's command line: 1 for `--fullscreen`, 0 for `--windowed`, else
+// `ISD_UNSET`. `argv` holds `argc` strings (NULL entries are skipped).
+//
+// # Safety
+// `argv` must be NULL or point to `argc` pointers, each NULL or a valid NUL-terminated string.
+int32_t isd_session_override_from_args(const char *const *argv, size_t argc);
+
+// The session as JSON: `kind`, `gamescope`, `steam_launched`, `steam_app_id`, and `fullscreen` for the
+// given setting and override (as `isd_session_fullscreen`). Free with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context.
+char *isd_session_info(const isd_context *ctx,
+                       int32_t app_setting,
+                       int32_t override_);
+
+// The `flatpak-spawn --host` options that put a host program in the app's display and Steam session, as
+// JSON: `{"isd": 1, "options": [...]}`. For apps that build their own host commands. Free with
+// `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context.
+char *isd_session_spawn_options(const isd_context *ctx);
+
+// Starts tagging the top-level windows that appear from now on with the app's Steam app ID
+// (`STEAM_GAME`), so Gamescope shows them as part of the app's launch. `request_json` may be NULL, or
+// `{"steam_app_id": n, "display": ":1"}`. Outside Gamescope or without an app ID the tagger is inactive
+// (`isd_windows_tag_active` is 0). NULL on error (no X display). Stop it with `isd_windows_tag_stop`.
+//
+// # Safety
+// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+isd_window_tag *isd_windows_tag_start(const isd_context *ctx,
+                                      const char *request_json);
+
+// 1 while the tagger is tagging, 0 when inactive or stopped, `ISD_ERROR` for NULL.
+//
+// # Safety
+// `tag` must be NULL or a live tagger.
+int32_t isd_windows_tag_active(const isd_window_tag *tag);
+
+// How many windows the tagger has tagged (0 for NULL).
+//
+// # Safety
+// `tag` must be NULL or a live tagger.
+uint32_t isd_windows_tag_count(const isd_window_tag *tag);
+
+// Stops tagging and frees the tagger (waits at most a quarter second). NULL is ignored.
+//
+// # Safety
+// `tag` must be NULL or a tagger from `isd_windows_tag_start` that hasn't been stopped.
+void isd_windows_tag_stop(isd_window_tag *tag);
+
+// The command a launch would run, without running it, as JSON: `argv`, `cwd`, `via`
+// (`"flatpak-spawn"` or `"direct"`). `request_json`: `{"argv": [...], "cwd": "...", "flatpak": "app.id",
+// "log": "file"}`. Free with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context; `request_json` a valid NUL-terminated string.
+char *isd_launch_plan(const isd_context *ctx,
+                      const char *request_json);
+
+// Starts a host program (through `flatpak-spawn --host` in a Flatpak, with the session's variables).
+// `request_json` as `isd_launch_plan`. NULL on error. Free the handle with `isd_process_free`, which
+// doesn't stop the program.
+//
+// # Safety
+// `ctx` must be a live context; `request_json` a valid NUL-terminated string.
+isd_process *isd_launch_start(const isd_context *ctx,
+                              const char *request_json);
+
+// The process ID (of `flatpak-spawn` inside a sandbox), or `ISD_ERROR` for NULL.
+//
+// # Safety
+// `p` must be NULL or a live process handle.
+int64_t isd_process_pid(const isd_process *p);
+
+// Waits up to `timeout_ms` (0: don't wait) for the program to exit. Returns 1 when it has exited, with its
+// status in `*exit_code` (the code, or 128 + the signal), 0 while it runs, `ISD_ERROR` for NULL.
+//
+// # Safety
+// `p` must be NULL or a live process handle; `exit_code` NULL or writable.
+int32_t isd_process_wait(const isd_process *p,
+                         uint32_t timeout_ms,
+                         int32_t *exit_code);
+
+// Asks the program to stop (SIGTERM). 1 if sent, 0 if it had already exited, `ISD_ERROR` for NULL.
+//
+// # Safety
+// `p` must be NULL or a live process handle.
+int32_t isd_process_terminate(const isd_process *p);
+
+// Frees the handle; the program keeps running and is reaped when it exits. NULL is ignored.
+//
+// # Safety
+// `p` must be NULL or a handle from `isd_launch_start` that hasn't been freed.
+void isd_process_free(isd_process *p);
 
 #ifdef __cplusplus
 }  // extern "C"

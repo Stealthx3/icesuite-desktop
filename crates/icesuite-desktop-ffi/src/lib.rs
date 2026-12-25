@@ -19,7 +19,7 @@ use std::ffi::{CStr, CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
 
-use icesuite_desktop_core::{Context, steam};
+use icesuite_desktop_core::{Context, launch, session, steam, window_tag};
 
 /// ABI version: bumped on any incompatible change to the functions in this header (frozen at 1.0).
 pub const ISD_ABI_VERSION: u32 = 1;
@@ -297,6 +297,326 @@ pub unsafe extern "C" fn isd_steam_decline_offer(ctx: *const IsdContext) -> i32 
     })
 }
 
+/// Input: no value given (`isd_session_fullscreen`'s override). Output: `isd_session_override_from_args`
+/// found no flag.
+pub const ISD_UNSET: i32 = -1;
+
+/// `isd_session_kind`: a plain desktop.
+pub const ISD_SESSION_DESKTOP: i32 = 0;
+/// `isd_session_kind`: SteamOS's Game Mode.
+pub const ISD_SESSION_GAME_MODE: i32 = 1;
+/// `isd_session_kind`: Gamescope nested on a desktop.
+pub const ISD_SESSION_GAMESCOPE_NESTED: i32 = 2;
+/// `isd_session_kind`: launched by Steam, outside Gamescope.
+pub const ISD_SESSION_STEAM_LAUNCHED: i32 = 3;
+
+fn tri(v: i32) -> Option<bool> {
+    match v {
+        ISD_UNSET => None,
+        0 => Some(false),
+        _ => Some(true),
+    }
+}
+
+/// Where the app runs: one of `ISD_SESSION_*`, or `ISD_ERROR`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_session_kind(ctx: *const IsdContext) -> i32 {
+    guard(ISD_ERROR, || {
+        clear_error();
+        // SAFETY: forwarded from the caller.
+        match unsafe { context(ctx) } {
+            Ok(c) => session::kind(c) as i32,
+            Err(e) => {
+                set_error(e);
+                ISD_ERROR
+            }
+        }
+    })
+}
+
+/// Whether to open full screen: always under Gamescope; elsewhere `override_` when given (0 or 1), else
+/// `app_setting` (0 or 1). Pass `ISD_UNSET` for no override. Returns 1, 0 or `ISD_ERROR`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_session_fullscreen(
+    ctx: *const IsdContext,
+    app_setting: i32,
+    override_: i32,
+) -> i32 {
+    guard(ISD_ERROR, || {
+        clear_error();
+        // SAFETY: forwarded from the caller.
+        match unsafe { context(ctx) } {
+            Ok(c) => i32::from(session::fullscreen(c, app_setting != 0, tri(override_))),
+            Err(e) => {
+                set_error(e);
+                ISD_ERROR
+            }
+        }
+    })
+}
+
+/// The full-screen override in an app's command line: 1 for `--fullscreen`, 0 for `--windowed`, else
+/// `ISD_UNSET`. `argv` holds `argc` strings (NULL entries are skipped).
+///
+/// # Safety
+/// `argv` must be NULL or point to `argc` pointers, each NULL or a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_session_override_from_args(
+    argv: *const *const c_char,
+    argc: usize,
+) -> i32 {
+    guard(ISD_UNSET, || {
+        if argv.is_null() {
+            return ISD_UNSET;
+        }
+        // SAFETY: the caller guarantees argc readable pointers.
+        let ptrs = unsafe { std::slice::from_raw_parts(argv, argc) };
+        let args: Vec<&str> = ptrs
+            .iter()
+            // SAFETY: each pointer is NULL or a valid string, as the caller guarantees.
+            .filter_map(|&p| unsafe { arg(p, "argv") }.ok().flatten())
+            .collect();
+        match session::override_from_args(&args) {
+            Some(b) => i32::from(b),
+            None => ISD_UNSET,
+        }
+    })
+}
+
+/// The session as JSON: `kind`, `gamescope`, `steam_launched`, `steam_app_id`, and `fullscreen` for the
+/// given setting and override (as `isd_session_fullscreen`). Free with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_session_info(
+    ctx: *const IsdContext,
+    app_setting: i32,
+    override_: i32,
+) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            Ok(session::info(c, app_setting != 0, tri(override_)))
+        })
+    }
+}
+
+/// The `flatpak-spawn --host` options that put a host program in the app's display and Steam session, as
+/// JSON: `{"isd": 1, "options": [...]}`. For apps that build their own host commands. Free with
+/// `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_session_spawn_options(ctx: *const IsdContext) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            Ok(
+                serde_json::json!({"isd": icesuite_desktop_core::RESULT_FORMAT, "options": session::spawn_options(c)}),
+            )
+        })
+    }
+}
+
+/// A window tagger.
+pub struct IsdWindowTag {
+    tagger: window_tag::Tagger,
+}
+
+/// Starts tagging the top-level windows that appear from now on with the app's Steam app ID
+/// (`STEAM_GAME`), so Gamescope shows them as part of the app's launch. `request_json` may be NULL, or
+/// `{"steam_app_id": n, "display": ":1"}`. Outside Gamescope or without an app ID the tagger is inactive
+/// (`isd_windows_tag_active` is 0). NULL on error (no X display). Stop it with `isd_windows_tag_stop`.
+///
+/// # Safety
+/// `ctx` must be a live context; `request_json` NULL or a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_windows_tag_start(
+    ctx: *const IsdContext,
+    request_json: *const c_char,
+) -> *mut IsdWindowTag {
+    guard(ptr::null_mut(), || {
+        clear_error();
+        // SAFETY: forwarded from the caller.
+        let r = unsafe { context(ctx) }.and_then(|c| {
+            // SAFETY: forwarded from the caller.
+            let text = unsafe { arg(request_json, "request") }?;
+            let req = window_tag::Request::from_json(text).map_err(|e| e.to_string())?;
+            window_tag::start(c, &req).map_err(|e| e.to_string())
+        });
+        match r {
+            Ok(tagger) => Box::into_raw(Box::new(IsdWindowTag { tagger })),
+            Err(e) => {
+                set_error(e);
+                ptr::null_mut()
+            }
+        }
+    })
+}
+
+/// 1 while the tagger is tagging, 0 when inactive or stopped, `ISD_ERROR` for NULL.
+///
+/// # Safety
+/// `tag` must be NULL or a live tagger.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_windows_tag_active(tag: *const IsdWindowTag) -> i32 {
+    // SAFETY: the caller guarantees a live tagger or NULL.
+    match unsafe { tag.as_ref() } {
+        Some(t) => i32::from(t.tagger.active()),
+        None => ISD_ERROR,
+    }
+}
+
+/// How many windows the tagger has tagged (0 for NULL).
+///
+/// # Safety
+/// `tag` must be NULL or a live tagger.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_windows_tag_count(tag: *const IsdWindowTag) -> u32 {
+    // SAFETY: the caller guarantees a live tagger or NULL.
+    unsafe { tag.as_ref() }.map_or(0, |t| u32::try_from(t.tagger.tagged()).unwrap_or(u32::MAX))
+}
+
+/// Stops tagging and frees the tagger (waits at most a quarter second). NULL is ignored.
+///
+/// # Safety
+/// `tag` must be NULL or a tagger from `isd_windows_tag_start` that hasn't been stopped.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_windows_tag_stop(tag: *mut IsdWindowTag) {
+    if !tag.is_null() {
+        // SAFETY: the pointer came from Box::into_raw in isd_windows_tag_start.
+        drop(unsafe { Box::from_raw(tag) });
+    }
+}
+
+/// The command a launch would run, without running it, as JSON: `argv`, `cwd`, `via`
+/// (`"flatpak-spawn"` or `"direct"`). `request_json`: `{"argv": [...], "cwd": "...", "flatpak": "app.id",
+/// "log": "file"}`. Free with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context; `request_json` a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_launch_plan(
+    ctx: *const IsdContext,
+    request_json: *const c_char,
+) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            let text = arg(request_json, "request")?;
+            let req = launch::Request::from_json(text).map_err(|e| e.to_string())?;
+            Ok(launch::plan(c, &req).to_json())
+        })
+    }
+}
+
+/// A started host program.
+pub struct IsdProcess {
+    proc_: launch::Process,
+}
+
+/// Starts a host program (through `flatpak-spawn --host` in a Flatpak, with the session's variables).
+/// `request_json` as `isd_launch_plan`. NULL on error. Free the handle with `isd_process_free`, which
+/// doesn't stop the program.
+///
+/// # Safety
+/// `ctx` must be a live context; `request_json` a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_launch_start(
+    ctx: *const IsdContext,
+    request_json: *const c_char,
+) -> *mut IsdProcess {
+    guard(ptr::null_mut(), || {
+        clear_error();
+        // SAFETY: forwarded from the caller.
+        let r = unsafe { context(ctx) }.and_then(|c| {
+            // SAFETY: forwarded from the caller.
+            let text = unsafe { arg(request_json, "request") }?;
+            let req = launch::Request::from_json(text).map_err(|e| e.to_string())?;
+            launch::start(c, &req).map_err(|e| e.to_string())
+        });
+        match r {
+            Ok((_, proc_)) => Box::into_raw(Box::new(IsdProcess { proc_ })),
+            Err(e) => {
+                set_error(e);
+                ptr::null_mut()
+            }
+        }
+    })
+}
+
+/// The process ID (of `flatpak-spawn` inside a sandbox), or `ISD_ERROR` for NULL.
+///
+/// # Safety
+/// `p` must be NULL or a live process handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_process_pid(p: *const IsdProcess) -> i64 {
+    // SAFETY: the caller guarantees a live handle or NULL.
+    unsafe { p.as_ref() }.map_or(i64::from(ISD_ERROR), |p| i64::from(p.proc_.pid()))
+}
+
+/// Waits up to `timeout_ms` (0: don't wait) for the program to exit. Returns 1 when it has exited, with its
+/// status in `*exit_code` (the code, or 128 + the signal), 0 while it runs, `ISD_ERROR` for NULL.
+///
+/// # Safety
+/// `p` must be NULL or a live process handle; `exit_code` NULL or writable.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_process_wait(
+    p: *const IsdProcess,
+    timeout_ms: u32,
+    exit_code: *mut i32,
+) -> i32 {
+    guard(ISD_ERROR, || {
+        // SAFETY: the caller guarantees a live handle or NULL.
+        let Some(p) = (unsafe { p.as_ref() }) else {
+            return ISD_ERROR;
+        };
+        match p
+            .proc_
+            .wait(std::time::Duration::from_millis(timeout_ms.into()))
+        {
+            Some(code) => {
+                if !exit_code.is_null() {
+                    // SAFETY: the caller guarantees a writable pointer.
+                    unsafe { *exit_code = code };
+                }
+                1
+            }
+            None => 0,
+        }
+    })
+}
+
+/// Asks the program to stop (SIGTERM). 1 if sent, 0 if it had already exited, `ISD_ERROR` for NULL.
+///
+/// # Safety
+/// `p` must be NULL or a live process handle.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_process_terminate(p: *const IsdProcess) -> i32 {
+    // SAFETY: the caller guarantees a live handle or NULL.
+    unsafe { p.as_ref() }.map_or(ISD_ERROR, |p| i32::from(p.proc_.terminate()))
+}
+
+/// Frees the handle; the program keeps running and is reaped when it exits. NULL is ignored.
+///
+/// # Safety
+/// `p` must be NULL or a handle from `isd_launch_start` that hasn't been freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_process_free(p: *mut IsdProcess) {
+    if !p.is_null() {
+        // SAFETY: the pointer came from Box::into_raw in isd_launch_start.
+        drop(unsafe { Box::from_raw(p) });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -345,6 +665,32 @@ mod tests {
             assert!(isd_steam_add(ctx, c"{\"bad\": 1}".as_ptr()).is_null());
             assert!(last_error().starts_with("request:"));
             assert_eq!(isd_steam_decline_offer(ctx), ISD_ERROR);
+            isd_context_free(ctx);
+        }
+    }
+
+    #[test]
+    fn session_and_launch_calls() {
+        // SAFETY: valid arguments; every handle and string is freed.
+        unsafe {
+            let ctx = isd_context_new(
+                c"{\"env\": {\"XDG_CURRENT_DESKTOP\": \"gamescope\", \"PATH\": \"/usr/bin:/bin\"}, \"flatpak_info\": \"/nonexistent\"}".as_ptr(),
+            );
+            assert_eq!(isd_session_kind(ctx), ISD_SESSION_GAME_MODE);
+            assert_eq!(isd_session_fullscreen(ctx, 0, 0), 1);
+            let args = [c"--windowed".as_ptr(), ptr::null()];
+            assert_eq!(isd_session_override_from_args(args.as_ptr(), 2), 0);
+            assert_eq!(isd_session_override_from_args(ptr::null(), 0), ISD_UNSET);
+            let p = isd_launch_start(ctx, c"{\"argv\": [\"sh\", \"-c\", \"exit 4\"]}".as_ptr());
+            assert!(!p.is_null());
+            let mut code = 0;
+            assert_eq!(isd_process_wait(p, 5000, &mut code), 1);
+            assert_eq!(code, 4);
+            isd_process_free(p);
+            let tag = isd_windows_tag_start(ctx, ptr::null());
+            assert!(!tag.is_null());
+            assert_eq!(isd_windows_tag_active(tag), 0); // no SteamAppId
+            isd_windows_tag_stop(tag);
             isd_context_free(ctx);
         }
     }

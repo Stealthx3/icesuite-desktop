@@ -20,6 +20,9 @@ export ISD_ABI_STEAM_OPTIONS="{\"app_id\": \"io.github.stealthx3.example\", \"en
 reset_fake
 LD_LIBRARY_PATH="$lib" "$out/abi_test" > "$out/cpp.txt"
 (cd bindings/kotlin && gradle -q --no-daemon :abi-test:installDist)
+# P2: IceBreaker's own tests for the code the library took over, against the binding
+(cd bindings/kotlin && ISD_LIB_DIR="$lib" gradle -q --no-daemon test)
+echo "gate-abi: IceBreaker's tests pass against the port (bindings/kotlin/src/test)"
 reset_fake
 JAVA_OPTS="-Djna.library.path=$lib" tests/abi/kotlin/build/install/abi-test/bin/abi-test > "$out/kotlin.txt"
 readelf -d "$lib/libicesuite_desktop.so" | grep -q 'SONAME.*libicesuite_desktop.so.1' || { echo "gate-abi: soname is not libicesuite_desktop.so.1"; exit 1; }

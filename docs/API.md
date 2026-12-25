@@ -2,7 +2,7 @@
 
 The contract every binding follows. The header `include/icesuite_desktop.h` is generated from
 `crates/icesuite-desktop-ffi` by cbindgen and is the authority on signatures; this page explains the rules
-and the data. Status: **P1** (context, errors, info, steam). Later phases add the module calls listed under
+and the data. Status: **P2** (context, errors, info, steam, session, windows, launch). Later phases add the module calls listed under
 *Planned*; their shapes here are the design and may still change before 1.0. The ABI is frozen at 1.0.
 
 ## Rules
@@ -100,26 +100,53 @@ The files written are byte-identical to the Python helper's (`add_to_steam.py`, 
 v1 §7). `icesuite-desktop steam add|refresh|remove|status --config … [--user ID] [--steam-root DIR] [--yes]`
 is the helper's command line, output and exit codes, for the parity tests and for scripts.
 
-### session (P2)
+### session (P2, built)
 
 ```c
-int isd_session_kind(const isd_context *ctx);      /* ISD_SESSION_DESKTOP, _GAME_MODE, _GAMESCOPE_NESTED, _STEAM_LAUNCHED */
-int isd_session_fullscreen(const isd_context *ctx, int app_setting);  /* 1 or 0 */
+int   isd_session_kind(const isd_context *ctx);                 /* ISD_SESSION_DESKTOP, _GAME_MODE, _GAMESCOPE_NESTED, _STEAM_LAUNCHED */
+int   isd_session_fullscreen(const isd_context *ctx, int app_setting, int override_);  /* 1 or 0; override ISD_UNSET, 0 or 1 */
+int   isd_session_override_from_args(const char *const *argv, size_t argc);           /* --fullscreen 1, --windowed 0, else ISD_UNSET */
+char *isd_session_info(const isd_context *ctx, int app_setting, int override_);       /* JSON */
+char *isd_session_spawn_options(const isd_context *ctx);       /* {"options": ["--env=…", …]} */
 ```
 
-### windows (P2)
+- **Game Mode:** `XDG_CURRENT_DESKTOP=gamescope`. **Nested Gamescope:** `GAMESCOPE_WAYLAND_DISPLAY` set (not
+  blank). **Launched by Steam:** `SteamGameId` set, outside Gamescope. Otherwise a plain desktop.
+- **Full screen:** always under Gamescope (F11 does nothing there); elsewhere the override, else the setting.
+- **Spawn options:** under Gamescope, the display and Steam IDs the app has (`DISPLAY`, `WAYLAND_DISPLAY`,
+  `GAMESCOPE_WAYLAND_DISPLAY`, `SteamGameId`, `SteamAppId`, `SteamOverlayGameId`, `STEAM_GAME_DISPLAY_0`,
+  `ENABLE_GAMESCOPE_WSI`), and `--unset-env=WAYLAND_DISPLAY` where it has none. Whenever Steam launched the
+  app: Steam Input's variables and every `SDL_GAMECONTROLLER*`. IceBreaker's behaviour, exactly.
+
+### windows (P2, built)
 
 ```c
-isd_window_tag *isd_windows_tag_start(const isd_context *ctx, const char *request_json);
-void            isd_windows_tag_stop(isd_window_tag *tag);
+isd_window_tag *isd_windows_tag_start(const isd_context *ctx, const char *request_json);  /* NULL request: defaults */
+int             isd_windows_tag_active(const isd_window_tag *tag);
+uint32_t        isd_windows_tag_count(const isd_window_tag *tag);
+void            isd_windows_tag_stop(isd_window_tag *tag);       /* stops and frees */
 ```
 
-### launch (P2)
+Under Gamescope with a Steam app ID (`SteamAppId`, or `{"steam_app_id": n}`), a thread checks the X
+display every 250 ms. Each new top-level window without a `STEAM_GAME` gets the app's ID; windows open
+when tagging started are left alone. Outside Gamescope the tagger is inactive and does nothing. Start
+it with a launch, and stop it when the launch ends.
+
+### launch (P2, built)
 
 ```c
-char *isd_launch_plan(const isd_context *ctx, const char *request_json);  /* the command, not run */
-char *isd_launch_host(const isd_context *ctx, const char *request_json);  /* {"pid": …} */
+char        *isd_launch_plan(const isd_context *ctx, const char *request_json);   /* the command, not run */
+isd_process *isd_launch_start(const isd_context *ctx, const char *request_json);
+int64_t      isd_process_pid(const isd_process *p);
+int          isd_process_wait(const isd_process *p, uint32_t timeout_ms, int32_t *exit_code);  /* 1 exited, 0 running */
+int          isd_process_terminate(const isd_process *p);        /* SIGTERM */
+void         isd_process_free(isd_process *p);                   /* the program keeps running; reaped on exit */
 ```
+
+Request: `{"argv": ["retroarch", "-L", "core.so", "game.gb"], "cwd": "/roms", "flatpak": "org.libretro.RetroArch",
+"log": "/path/in/sandbox.log"}`. `flatpak` puts `flatpak run <id>` in front of `argv`. Inside a Flatpak the
+command becomes `flatpak-spawn --host [--directory=cwd] <spawn options> …`; outside one it runs directly in
+`cwd`. Output is discarded unless `log` is given. The exit status is the code, or 128 + the signal.
 
 ### sandbox (P3)
 
