@@ -7,6 +7,10 @@
 //!   icesuite-desktop session                    the session as this process sees it (JSON)
 //!   icesuite-desktop windows-tag [--seconds N]  tag new windows for N seconds (default 10); prints the count
 //!   icesuite-desktop launch [--plan] JSON       start (or only plan) a host launch; waits and prints its status
+//!   icesuite-desktop app-steam status|add|refresh|remove|decline [--options JSON] [--steam-closed] [--user ID]
+//!
+//! `app-steam` makes the library's own calls, as an app does (`isd_steam_*`): the consent rules apply and
+//! the result is the library's JSON. The real-Steam lab check uses it.
 //!
 //! `steam` is the Python helper's command line (`add_to_steam.py`, Steam Shortcut Standard v1): the same
 //! options, JSON output and exit codes (0 done, 1 nothing to do, 2 usage or config error, 3 Steam may be
@@ -18,7 +22,7 @@ use std::process::ExitCode;
 use icesuite_desktop_core::Context;
 use icesuite_desktop_core::steam::helper::{self, Op};
 
-const USAGE: &str = "usage: icesuite-desktop info [--options JSON] | version | session | windows-tag [--seconds N] | launch [--plan] REQUEST_JSON | steam ...";
+const USAGE: &str = "usage: icesuite-desktop info [--options JSON] | version | session | windows-tag [--seconds N] | launch [--plan] REQUEST_JSON | steam ... | app-steam ...";
 const STEAM_USAGE: &str = "usage: icesuite-desktop steam [-h] --config CONFIG [--user USER] [--steam-root STEAM_ROOT] [--yes]\n                              {add,refresh,remove,status}";
 
 fn main() -> ExitCode {
@@ -33,6 +37,7 @@ fn main() -> ExitCode {
         Some("session") => session_cmd(),
         Some("windows-tag") => windows_tag(&args[1..]),
         Some("launch") => launch_cmd(&args[1..]),
+        Some("app-steam") => app_steam(&args[1..]),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::from(2)
@@ -247,6 +252,61 @@ fn launch_cmd(args: &[String]) -> ExitCode {
     match r {
         Ok(v) => {
             println!("{v}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+/// The library's steam calls, as an app makes them.
+fn app_steam(args: &[String]) -> ExitCode {
+    use icesuite_desktop_core::steam;
+    let usage = "usage: icesuite-desktop app-steam status|add|refresh|remove|decline [--options JSON] [--steam-closed] [--user ID]";
+    let (mut opts, mut closed, mut user, mut op) = (None, false, None, None);
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        match a.as_str() {
+            "--options" => opts = it.next().cloned(),
+            "--steam-closed" => closed = true,
+            "--user" => user = it.next().cloned(),
+            "status" | "add" | "refresh" | "remove" | "decline" if op.is_none() => {
+                op = Some(a.clone())
+            }
+            _ => {
+                eprintln!("{usage}");
+                return ExitCode::from(2);
+            }
+        }
+    }
+    let Some(op) = op else {
+        eprintln!("{usage}");
+        return ExitCode::from(2);
+    };
+    let ctx = match Context::from_json(opts.as_deref()) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let req = steam::Request {
+        user,
+        steam_closed: closed,
+    };
+    let r = match op.as_str() {
+        "status" => steam::status(&ctx),
+        "add" => steam::add(&ctx, &req),
+        "refresh" => steam::refresh_art(&ctx, &req),
+        "remove" => steam::remove(&ctx, &req),
+        _ => steam::decline_offer(&ctx)
+            .map(|()| serde_json::json!({"isd": 1, "offer_declined": true})),
+    };
+    match r {
+        Ok(v) => {
+            println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
             ExitCode::SUCCESS
         }
         Err(e) => {
