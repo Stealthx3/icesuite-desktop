@@ -52,6 +52,10 @@ pub struct Options {
     pub steam_root: Option<PathBuf>,
     /// The sandbox description file; default `$ICESUITE_DESKTOP_FLATPAK_INFO`, else `/.flatpak-info`.
     pub flatpak_info: Option<PathBuf>,
+    /// The app's name as users see it (`IceBreaker`), for the shared wording's `{app}`.
+    pub app_name: Option<String>,
+    /// The wording's locale (`de_DE.UTF-8`); default from `LC_ALL`, `LC_MESSAGES`, `LANG`.
+    pub locale: Option<String>,
 }
 
 impl Options {
@@ -94,6 +98,8 @@ pub struct Context {
     steam_config: Option<PathBuf>,
     state_dir: Option<PathBuf>,
     sandbox: Sandbox,
+    app_name: Option<String>,
+    locale: Option<String>,
 }
 
 impl Context {
@@ -151,6 +157,8 @@ impl Context {
             steam_config,
             state_dir,
             sandbox,
+            app_name: opts.app_name,
+            locale: opts.locale,
         })
     }
 
@@ -200,6 +208,16 @@ impl Context {
     /// Where the library keeps the user's answers, when known.
     pub fn state_dir(&self) -> Option<&Path> {
         self.state_dir.as_deref()
+    }
+
+    /// The app's name as users see it, when given.
+    pub fn app_name(&self) -> Option<&str> {
+        self.app_name.as_deref()
+    }
+
+    /// The locale given in the options, if any.
+    pub fn locale(&self) -> Option<&str> {
+        self.locale.as_deref()
     }
 
     /// Whether the app runs in a sandbox.

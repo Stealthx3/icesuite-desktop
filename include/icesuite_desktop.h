@@ -95,6 +95,36 @@ char *isd_steam_remove(const isd_context *ctx,
 // `ctx` must be a live context.
 int32_t isd_steam_decline_offer(const isd_context *ctx);
 
+// The sandbox's permissions in force (from `/.flatpak-info`) and every built-in feature's check, as JSON:
+// `sandboxed`, `app_id`, `context` (filesystems, shared, sockets, devices, talk_names) and `features`.
+// Outside a sandbox `sandboxed` is false and everything is granted. Free with `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context.
+char *isd_sandbox_permissions(const isd_context *ctx);
+
+// One feature's check, as JSON: `feature`, `sandboxed`, `granted`, `missing` (the `flatpak override`
+// arguments) and `command` (the whole command for the app to show; the library never runs it).
+// `feature` is a built-in name (`steam`, `host_launch`, `controllers`, `network`, `audio`, `gpu`,
+// `display`, `notifications`, `screenshots`) or a JSON spec: `{"name": "…", "filesystems": [...],
+// "talk_names": [...], "devices_any": [...], "sockets_any": [...], "shared": [...]}`. Free with
+// `isd_string_free`.
+//
+// # Safety
+// `ctx` must be a live context; `feature` a valid NUL-terminated string.
+char *isd_sandbox_check(const isd_context *ctx,
+                        const char *feature);
+
+// A message from the shared wording, in the context's language, with its placeholders filled:
+// `args_json` may be NULL or `{"app": "…", "n": 2, "command": "…", "feature": "…"}` (`app` defaults to the
+// context's `app_name`). Plain text, not JSON. Free with `isd_string_free`; NULL for an unknown key.
+//
+// # Safety
+// `ctx` must be a live context; `key` a valid NUL-terminated string; `args_json` NULL or one.
+char *isd_message(const isd_context *ctx,
+                  const char *key,
+                  const char *args_json);
+
 #ifdef __cplusplus
 }  // extern "C"
 #endif  // __cplusplus

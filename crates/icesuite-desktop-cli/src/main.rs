@@ -4,6 +4,8 @@
 //!   icesuite-desktop info [--options JSON]      what the library is and sees (JSON)
 //!   icesuite-desktop version
 //!   icesuite-desktop steam add|refresh|remove|status --config FILE [--user ID] [--steam-root DIR] [--yes]
+//!   icesuite-desktop sandbox permissions | check FEATURE   the sandbox's permissions, or one feature (JSON)
+//!   icesuite-desktop message KEY [ARGS_JSON]   one message from the shared wording
 //!   icesuite-desktop app-steam status|add|refresh|remove|decline [--options JSON] [--steam-closed] [--user ID]
 //!
 //! `app-steam` makes the library's own calls, as an app does (`isd_steam_*`): the consent rules apply and
@@ -19,8 +21,7 @@ use std::process::ExitCode;
 use icesuite_desktop_core::Context;
 use icesuite_desktop_core::steam::helper::{self, Op};
 
-const USAGE: &str =
-    "usage: icesuite-desktop info [--options JSON] | version | steam ... | app-steam ...";
+const USAGE: &str = "usage: icesuite-desktop info [--options JSON] | version | sandbox permissions|check FEATURE | message KEY [ARGS_JSON] | steam ... | app-steam ...";
 const STEAM_USAGE: &str = "usage: icesuite-desktop steam [-h] --config CONFIG [--user USER] [--steam-root STEAM_ROOT] [--yes]\n                              {add,refresh,remove,status}";
 
 fn main() -> ExitCode {
@@ -32,6 +33,8 @@ fn main() -> ExitCode {
         }
         Some("info") => info(&args[1..]),
         Some("steam") => steam(&args[1..]),
+        Some("sandbox") => sandbox_cmd(&args[1..]),
+        Some("message") => message_cmd(&args[1..]),
         Some("app-steam") => app_steam(&args[1..]),
         _ => {
             eprintln!("{USAGE}");
@@ -217,6 +220,59 @@ fn app_steam(args: &[String]) -> ExitCode {
     match r {
         Ok(v) => {
             println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn sandbox_cmd(args: &[String]) -> ExitCode {
+    use icesuite_desktop_core::sandbox;
+    let ctx = match Context::new(Default::default()) {
+        Ok(c) => c,
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            return ExitCode::from(2);
+        }
+    };
+    let r = match args {
+        [p] if p == "permissions" => Ok(sandbox::permissions(&ctx)),
+        [c, f] if c == "check" => sandbox::check(&ctx, f),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    match r {
+        Ok(v) => {
+            println!("{v}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("icesuite-desktop: {e}");
+            ExitCode::from(1)
+        }
+    }
+}
+
+fn message_cmd(args: &[String]) -> ExitCode {
+    use icesuite_desktop_core::messages;
+    let (key, a) = match args {
+        [k] => (k, None),
+        [k, a] => (k, Some(a.as_str())),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    let r = Context::new(Default::default())
+        .and_then(|c| messages::Args::from_json(a).and_then(|a| messages::text(&c, key, &a)));
+    match r {
+        Ok(t) => {
+            println!("{t}");
             ExitCode::SUCCESS
         }
         Err(e) => {

@@ -19,7 +19,7 @@ use std::ffi::{CStr, CString, c_char};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr;
 
-use icesuite_desktop_core::{Context, steam};
+use icesuite_desktop_core::{Context, messages, sandbox, steam};
 
 /// ABI version: bumped on any incompatible change to the functions in this header (frozen at 1.0).
 pub const ISD_ABI_VERSION: u32 = 1;
@@ -297,6 +297,74 @@ pub unsafe extern "C" fn isd_steam_decline_offer(ctx: *const IsdContext) -> i32 
     })
 }
 
+/// The sandbox's permissions in force (from `/.flatpak-info`) and every built-in feature's check, as JSON:
+/// `sandboxed`, `app_id`, `context` (filesystems, shared, sockets, devices, talk_names) and `features`.
+/// Outside a sandbox `sandboxed` is false and everything is granted. Free with `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_sandbox_permissions(ctx: *const IsdContext) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe { json_call(ctx, |c| Ok(sandbox::permissions(c))) }
+}
+
+/// One feature's check, as JSON: `feature`, `sandboxed`, `granted`, `missing` (the `flatpak override`
+/// arguments) and `command` (the whole command for the app to show; the library never runs it).
+/// `feature` is a built-in name (`steam`, `host_launch`, `controllers`, `network`, `audio`, `gpu`,
+/// `display`, `notifications`, `screenshots`) or a JSON spec: `{"name": "…", "filesystems": [...],
+/// "talk_names": [...], "devices_any": [...], "sockets_any": [...], "shared": [...]}`. Free with
+/// `isd_string_free`.
+///
+/// # Safety
+/// `ctx` must be a live context; `feature` a valid NUL-terminated string.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_sandbox_check(
+    ctx: *const IsdContext,
+    feature: *const c_char,
+) -> *mut c_char {
+    // SAFETY: forwarded from the caller.
+    unsafe {
+        json_call(ctx, |c| {
+            let f = arg(feature, "feature")?.ok_or("feature: NULL")?;
+            sandbox::check(c, f).map_err(|e| e.to_string())
+        })
+    }
+}
+
+/// A message from the shared wording, in the context's language, with its placeholders filled:
+/// `args_json` may be NULL or `{"app": "…", "n": 2, "command": "…", "feature": "…"}` (`app` defaults to the
+/// context's `app_name`). Plain text, not JSON. Free with `isd_string_free`; NULL for an unknown key.
+///
+/// # Safety
+/// `ctx` must be a live context; `key` a valid NUL-terminated string; `args_json` NULL or one.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn isd_message(
+    ctx: *const IsdContext,
+    key: *const c_char,
+    args_json: *const c_char,
+) -> *mut c_char {
+    guard(ptr::null_mut(), || {
+        clear_error();
+        // SAFETY: forwarded from the caller.
+        let r = unsafe { context(ctx) }.and_then(|c| {
+            // SAFETY: forwarded from the caller.
+            let k = unsafe { arg(key, "key") }?.ok_or("key: NULL")?;
+            // SAFETY: forwarded from the caller.
+            let a = messages::Args::from_json(unsafe { arg(args_json, "args") }?)
+                .map_err(|e| e.to_string())?;
+            messages::text(c, k, &a).map_err(|e| e.to_string())
+        });
+        match r {
+            Ok(t) => give(t),
+            Err(e) => {
+                set_error(e);
+                ptr::null_mut()
+            }
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -345,6 +413,31 @@ mod tests {
             assert!(isd_steam_add(ctx, c"{\"bad\": 1}".as_ptr()).is_null());
             assert!(last_error().starts_with("request:"));
             assert_eq!(isd_steam_decline_offer(ctx), ISD_ERROR);
+            isd_context_free(ctx);
+        }
+    }
+
+    #[test]
+    fn sandbox_and_message_calls() {
+        // SAFETY: valid arguments; every string is freed.
+        unsafe {
+            let ctx = isd_context_new(
+                c"{\"env\": {}, \"flatpak_info\": \"/nonexistent\", \"app_name\": \"Ice\"}"
+                    .as_ptr(),
+            );
+            let s = isd_sandbox_check(ctx, c"steam".as_ptr());
+            assert!(
+                CStr::from_ptr(s)
+                    .to_str()
+                    .unwrap()
+                    .contains("\"granted\":true")
+            );
+            isd_string_free(s);
+            assert!(isd_sandbox_check(ctx, c"teleport".as_ptr()).is_null());
+            let m = isd_message(ctx, c"steam.offer.title".as_ptr(), ptr::null());
+            assert_eq!(CStr::from_ptr(m).to_str().unwrap(), "Add Ice to Steam?");
+            isd_string_free(m);
+            assert!(isd_message(ctx, c"nope".as_ptr(), ptr::null()).is_null());
             isd_context_free(ctx);
         }
     }

@@ -20,6 +20,9 @@ interface IsdNative : Library {
     fun isd_steam_refresh_art(ctx: Pointer?, requestJson: String?): Pointer?
     fun isd_steam_remove(ctx: Pointer?, requestJson: String?): Pointer?
     fun isd_steam_decline_offer(ctx: Pointer?): Int
+    fun isd_sandbox_permissions(ctx: Pointer?): Pointer?
+    fun isd_sandbox_check(ctx: Pointer?, feature: String?): Pointer?
+    fun isd_message(ctx: Pointer?, key: String?, argsJson: String?): Pointer?
 
     companion object {
         /** Loads `libicesuite_desktop.so` from `jna.library.path` or the system's library path. */
@@ -67,6 +70,18 @@ class IceSuiteDesktop(optionsJson: String? = null) : AutoCloseable {
     fun steamDeclineOffer() {
         if (lib.isd_steam_decline_offer(live()) != 0) throw IsdException(lib.isd_last_error())
     }
+
+    /** The permissions in force and every built-in feature's check, as JSON. */
+    fun sandboxPermissions(): String = take(lib.isd_sandbox_permissions(live()))
+
+    /**
+     * One feature's check as JSON (`granted`, `missing`, `command`). [feature] is a built-in name (`steam`,
+     * `host_launch`, `controllers`, …) or a JSON spec (`{"name": …, "filesystems": [...], …}`).
+     */
+    fun sandboxCheck(feature: String): String = take(lib.isd_sandbox_check(live(), feature))
+
+    /** A message from the shared wording, filled in; [argsJson]: `{"app", "n", "command", "feature"}`. */
+    fun message(key: String, argsJson: String? = null): String = take(lib.isd_message(live(), key, argsJson))
 
     override fun close() {
         lib.isd_context_free(ctx)

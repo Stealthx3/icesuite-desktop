@@ -9,7 +9,9 @@
 //! Modules (the plan's names): `steam` (P1), `session`, `windows`, `launch` (P2), `sandbox` (P3).
 
 pub mod context;
+pub mod messages;
 pub mod pyjson;
+pub mod sandbox;
 pub mod steam;
 
 pub use context::{Context, Error, Options, Sandbox};

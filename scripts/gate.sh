@@ -10,4 +10,5 @@ cargo test --workspace --locked
 scripts/gen-header.sh --check
 scripts/gate-abi.sh
 [ -x tests/parity/run.py ] && python3 -I tests/parity/run.py
+[ -x tests/sandbox/run.py ] && python3 -I tests/sandbox/run.py
 echo "gate: PASS"

@@ -45,6 +45,8 @@ Options (every field optional):
 | `home` | `$HOME` from `env` | The home folder Steam is searched in |
 | `steam_root` | `$ICESUITE_DESKTOP_STEAM_ROOT`, else searched | One Steam install instead of searching (tests) |
 | `flatpak_info` | `$ICESUITE_DESKTOP_FLATPAK_INFO`, else `/.flatpak-info` | The sandbox description file (tests) |
+| `app_name` | none | The app's name as users see it, for the wording's `{app}` |
+| `locale` | from `LC_ALL`, `LC_MESSAGES`, `LANG` | The wording's language |
 
 The context reads its environment once, at creation, so its answers don't change under the app and are
 the same on every thread. Create a new context to see a changed environment.
@@ -121,12 +123,45 @@ char *isd_launch_plan(const isd_context *ctx, const char *request_json);  /* the
 char *isd_launch_host(const isd_context *ctx, const char *request_json);  /* {"pid": …} */
 ```
 
-### sandbox (P3)
+### sandbox (P3, built)
 
 ```c
-char *isd_sandbox_permissions(const isd_context *ctx);
-char *isd_sandbox_check(const isd_context *ctx, const char *feature);
+char *isd_sandbox_permissions(const isd_context *ctx);                  /* JSON */
+char *isd_sandbox_check(const isd_context *ctx, const char *feature);   /* JSON */
 ```
+
+`/.flatpak-info` holds the permissions in force: the manifest merged with the user's and the system's
+overrides. `feature` is a built-in name or the app's own spec:
+
+| Built-in | Needs | Fix |
+| --- | --- | --- |
+| `steam` | `~/.steam`, `~/.steam/steam`, `~/.var/app/com.valvesoftware.Steam`, writable | `--filesystem=…:rw` per missing folder |
+| `host_launch` | `org.freedesktop.Flatpak` at `talk` | `--talk-name=org.freedesktop.Flatpak` |
+| `controllers` | device `all` or `input` | `--device=all` |
+| `network` | shared `network` | `--share=network` |
+| `audio` | socket `pulseaudio` | `--socket=pulseaudio` |
+| `gpu` | device `dri` or `all` | `--device=dri` |
+| `display` | socket `wayland`, `x11` or `fallback-x11` | `--socket=wayland` |
+| `notifications`, `screenshots` | nothing (portals) | — |
+
+A spec: `{"name": "emulator_folders", "filesystems": ["~/Emulation", "xdg-config/retroarch"], "talk_names": [],
+"devices_any": [], "sockets_any": [], "shared": []}`. A folder counts when it's listed as written, or, for `~/`
+paths, when `host`, `home` or a parent covers it and no `!` entry takes it back (IceBreaker's rules). A folder
+asked for `:rw` or `:create` isn't covered by a `:ro` grant. A check answers `{"feature", "sandboxed",
+"granted", "missing": [flags], "command"}`. `command` is the whole `flatpak override --user … <app_id>`, for the
+app to show; the library never runs it. Outside a sandbox everything is granted.
+
+### wording (P3, built)
+
+```c
+char *isd_message(const isd_context *ctx, const char *key, const char *args_json);   /* plain text */
+```
+
+The shared texts for Add to Steam, the quit-Steam-first ask, new art, the Flatpak-Steam permission, and
+the sandbox screen (`crates/icesuite-desktop-core/messages/en.json`). Arguments: `{"app", "n", "command",
+"feature"}`; `app` defaults to the context's `app_name` option, and `n` picks the singular or the plural. The
+language comes from the context's `locale` option, else `LC_ALL`, `LC_MESSAGES`, `LANG`. Missing languages
+and keys fall back to English.
 
 ## Bindings
 

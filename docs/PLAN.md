@@ -47,10 +47,10 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [ ] **2.5** Gate: IceBreaker's tests for that code pass against the port; in a lab guest running nested Gamescope, a launched program's windows are tagged and shown
 
 ## Phase 3 — sandbox and wording (week 7)
-- [ ] **3.1** `sandbox`: the permissions in force from `/.flatpak-info`, and each feature's check with the `flatpak override` command that fixes a gap (from `SandboxPermissions`)
-- [ ] **3.2** The shared message catalog: Add to Steam, quit Steam first, art refresh, a missing permission
-- [ ] **3.3** C ABI and Kotlin binding
-- [ ] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command
+- [x] **3.1** `sandbox`: the permissions in force from `/.flatpak-info`, and each feature's check with the `flatpak override` command that fixes a gap (from `SandboxPermissions`)
+- [x] **3.2** The shared message catalog: Add to Steam, quit Steam first, art refresh, a missing permission
+- [x] **3.3** C ABI and Kotlin binding
+- [ ] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command. Passed in the lab 25 Dec: 7 files, 63 checks (`docs/gates/P3.md`); review pending
 
 ## Phase 4 — 1.0 (week 7, around 8 January; the owner's)
 - [ ] **4.1** Documentation: consumer guide for C++, Kotlin and the Flatpak manifest

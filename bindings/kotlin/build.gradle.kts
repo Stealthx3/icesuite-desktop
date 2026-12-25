@@ -13,6 +13,14 @@ repositories { mavenCentral() }
 dependencies {
     // Apache-2.0 OR LGPL-2.1-or-later; IceBreaker's desktop build already ships JNA 5.14.
     api("net.java.dev.jna:jna:5.14.0")
+    testImplementation(kotlin("test"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // scripts/gate-abi.sh sets ISD_LIB_DIR to the folder holding libicesuite_desktop.so
+    systemProperty("jna.library.path", System.getenv("ISD_LIB_DIR") ?: "")
+    testLogging { events("passed", "failed"); showStandardStreams = false }
 }
 
 // Bytecode for Java 17, as IceBreaker targets; any newer JDK builds it.
