@@ -2,7 +2,10 @@
 
 All notable changes to icesuite-desktop. The format follows Keep a Changelog; versions follow SemVer.
 
-## Unreleased
+## [1.0.0] - 2026-12-30
+
+The first release. ABI 1 (`libicesuite_desktop.so.1`, 30 functions), frozen from here on. The owner accepted the
+1.0 gate on 30 Dec 2026.
 
 ### Added
 - The repository, its plan, decision log and vendored standards.

@@ -98,7 +98,7 @@ pub extern "C" fn isd_abi_version() -> u32 {
     ISD_ABI_VERSION
 }
 
-/// The library's release version, e.g. `"0.1.0"`. Static: never freed.
+/// The library's release version, e.g. `"1.0.0"`. Static: never freed.
 #[unsafe(no_mangle)]
 pub extern "C" fn isd_version() -> *const c_char {
     static V: &str = concat!(env!("CARGO_PKG_VERSION"), "\0");
