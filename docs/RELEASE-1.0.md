@@ -1,6 +1,8 @@
 # icesuite-desktop 1.0 — readiness
 
-Prepared 25 Dec 2026 for the owner's 1.0 gate. The tag, the release and publishing are the owner's.
+Prepared 25 Dec 2026 for the owner's 1.0 gate. **The owner accepted the gate on 30 Dec 2026** ("Accept, tag v1.0.0");
+the version is 1.0.0. The tag goes on the merge commit of the version PR. Publishing through icesuite-release
+needs its own yes from the owner.
 
 ## Gates
 
@@ -35,7 +37,7 @@ drift check, the C++ and Kotlin programs, 13 Kotlin tests, parity and the sandbo
 3. **The repository's `CLAUDE.md`**: auto mode blocked the session from writing it; the draft is in the
    coordinator's notes.
 4. **The Steam Shortcut Standard v1.1** in ai-assets, from `docs/standards/drafts/`. The sitting left no lessons to fold in.
-5. **The 1.0 gate and the tag** `v1.0.0`, and publishing through icesuite-release (the release itself:
+5. **The 1.0 gate**: accepted 30 Dec 2026. Still waiting: **the tag** `v1.0.0` on the version PR's merge commit, and publishing through icesuite-release (the release itself:
    a source tarball and a built `.so` with the header; no reusable library workflow exists yet).
 6. **Refinement pass R1** with IceBreaker's dependency set, after the release (owner's chapter 6).
 

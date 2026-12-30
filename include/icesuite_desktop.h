@@ -45,7 +45,7 @@ extern "C" {
 // The ABI version the library was built with (`ISD_ABI_VERSION`).
 uint32_t isd_abi_version(void);
 
-// The library's release version, e.g. `"0.1.0"`. Static: never freed.
+// The library's release version, e.g. `"1.0.0"`. Static: never freed.
 const char *isd_version(void);
 
 // The last error on this thread, or `""`. Borrowed until the next call on this thread.

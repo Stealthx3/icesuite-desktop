@@ -8,7 +8,7 @@ wording). Shapes may still change before 1.0. The ABI is frozen at 1.0.
 ## Rules
 
 - **Library:** `libicesuite_desktop.so.1` (soname carries the ABI major), `ISD_ABI_VERSION` and
-  `isd_abi_version()`; `isd_version()` gives the release (`"0.1.0"`).
+  `isd_abi_version()`; `isd_version()` gives the release (`"1.0.0"`).
 - **Prefix:** every symbol is `isd_…`, every constant `ISD_…`.
 - **Handles are opaque:** `isd_context` (one per app), and later `isd_window_tag`. A context is immutable
   after creation and may be shared between threads; calls on it don't lock each other out.
@@ -54,7 +54,7 @@ the same on every thread. Create a new context to see a changed environment.
 `isd_context_info` (the P0 gate's answer; both test programs print it):
 
 ```json
-{"isd": 1, "version": "0.1.0", "abi": 1, "app_id": "io.github.stealthx3.example",
+{"isd": 1, "version": "1.0.0", "abi": 1, "app_id": "io.github.stealthx3.example",
  "sandbox": "none", "modules": ["steam", "session", "windows", "launch", "sandbox"]}
 ```
 

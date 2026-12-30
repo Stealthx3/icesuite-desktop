@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "io.github.stealthx3.icesuite"
-version = "0.1.0"
+version = "1.0.0"
 
 repositories { mavenCentral() }
 
