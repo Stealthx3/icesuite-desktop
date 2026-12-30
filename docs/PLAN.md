@@ -37,7 +37,7 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [x] **1.5** The C ABI and Kotlin binding for `steam_status`, `steam_add`, `steam_refresh_art`, `steam_remove`, `steam_decline_offer`
 - [x] **1.6** The parity harness: every case in both apps' helper tests, run with the Python helper and the port on the same fake roots
 - [ ] **1.7** Gate (parity): byte-identical shortcut files, backups and art to the Python helper's on every case. Passed in the lab 25 Dec, 16 cases and 66 steps (`docs/gates/P1.md`); review pending
-- [ ] **1.8** Gate (real Steam): a real Steam client in a lab guest shows the shortcut with all five images (needs a signed-in account: the owner's sitting)
+- [x] **1.8** Gate (real Steam): a real Steam client shows the shortcut with all five images. Owner-reported pass, native and Flatpak, 30 Dec 2026; machine not recorded, no artefacts in the lab guest (`docs/gates/P1.md`)
 
 ## Phase 2 — session, windows, launch (weeks 6–7)
 - [x] **2.1** `session`: Game Mode, nested Gamescope, launched by Steam or plain desktop; the full-screen answer (from IceBreaker's `DesktopWindowMode`, `GameSessionEnvironment`)
