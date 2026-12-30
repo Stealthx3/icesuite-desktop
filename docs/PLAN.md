@@ -36,7 +36,7 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [x] **1.4** The consent rules in the library: the first-run offer once with "Not now" remembered, Steam closed before Add and Remove, art refresh only on request with `art_update` in status, the Flatpak-Steam command shown and never run
 - [x] **1.5** The C ABI and Kotlin binding for `steam_status`, `steam_add`, `steam_refresh_art`, `steam_remove`, `steam_decline_offer`
 - [x] **1.6** The parity harness: every case in both apps' helper tests, run with the Python helper and the port on the same fake roots
-- [ ] **1.7** Gate (parity): byte-identical shortcut files, backups and art to the Python helper's on every case. Passed in the lab 25 Dec, 16 cases and 66 steps (`docs/gates/P1.md`); review pending
+- [x] **1.7** Gate (parity): byte-identical shortcut files, backups and art to the Python helper's on every case. Passed in the lab 25 Dec, 16 cases and 66 steps (`docs/gates/P1.md`); reviewed and merged
 - [x] **1.8** Gate (real Steam): a real Steam client shows the shortcut with all five images. Owner-reported pass, native and Flatpak, 30 Dec 2026; machine not recorded, no artefacts in the lab guest (`docs/gates/P1.md`)
 
 ## Phase 2 — session, windows, launch (weeks 6–7)
@@ -44,18 +44,18 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [x] **2.2** `windows`: Game Mode window tagging with the app's Steam app ID (from `GameModeWindowTagger`)
 - [x] **2.3** `launch`: host launches through `flatpak-spawn --host`, the session's display and Steam Input variables passed on; direct outside a Flatpak (from `HostAppLaunch`, `LinuxLaunch`)
 - [x] **2.4** C ABI and Kotlin binding for the three modules
-- [ ] **2.5** Gate: IceBreaker's tests for that code pass against the port; in a lab guest running nested Gamescope, a launched program's windows are tagged and shown. IceBreaker's tests pass (11/11) and tagging passes on Xvfb with Game Mode's environment; nested Gamescope can't run on the guests' software Vulkan, so the coordinating session accepted the Xvfb run (option c, 25 Dec) and the real check goes to IceBreaker 2.0's beta on the owner's Deck (`docs/gates/P2.md`)
+- [x] **2.5** Gate: IceBreaker's tests for that code pass against the port; in a lab guest running nested Gamescope, a launched program's windows are tagged and shown. IceBreaker's tests pass (11/11) and tagging passes on Xvfb with Game Mode's environment; nested Gamescope can't run on the guests' software Vulkan, so the coordinating session accepted the Xvfb run (option c, 25 Dec) and the real check goes to IceBreaker 2.0's beta on the owner's Deck (`docs/gates/P2.md`)
 
 ## Phase 3 — sandbox and wording (week 7)
 - [x] **3.1** `sandbox`: the permissions in force from `/.flatpak-info`, and each feature's check with the `flatpak override` command that fixes a gap (from `SandboxPermissions`)
 - [x] **3.2** The shared message catalog: Add to Steam, quit Steam first, art refresh, a missing permission
 - [x] **3.3** C ABI and Kotlin binding
-- [ ] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command. Passed in the lab 25 Dec: 7 files, 63 checks (`docs/gates/P3.md`); review pending
+- [x] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command. Passed in the lab 25 Dec: 7 files, 63 checks (`docs/gates/P3.md`); approved and merged
 
 ## Phase 4 — 1.0 (week 7, around 8 January; the owner's)
 - [x] **4.1** Documentation: consumer guide for C++, Kotlin and the Flatpak manifest (`docs/CONSUMERS.md`); 1.0 readiness (`docs/RELEASE-1.0.md`)
 - [x] **4.2** Steam Shortcut Standard v1.1 drafted, pointing at icesuite-desktop (`docs/standards/drafts/`; sent to the coordinating session; ai-assets is the owner's). The real-Steam lessons join it after the sitting
-- [ ] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab. Passed on a fake Steam 25 Dec, 23/23 (`docs/gates/P4.md`); review and the owner's 1.0 gate pending
+- [x] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab. Passed on a fake Steam 25 Dec, 23/23 (`docs/gates/P4.md`); approved, and the owner accepted the 1.0 gate 30 Dec
 - [ ] **4.4** Tag 1.0 and publish through icesuite-release (owner)
 
 ## Open items
