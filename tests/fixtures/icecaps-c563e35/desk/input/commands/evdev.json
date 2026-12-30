@@ -1,0 +1,28 @@
+{
+  "nodes": {
+    "/dev/input/event0": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event1": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event2": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event3": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event4": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event5": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event6": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event8": {
+      "open": "permission_denied"
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format": 2,
+  "tool_version": "1.1.3",
+  "captured_at_ms": 1798228628733,
+  "sandbox": {
+    "snap": false,
+    "flatpak": false
+  },
+  "file_count": 185,
+  "commands": [
+    {
+      "name": "alsa",
+      "argv": [
+        "(in-process)",
+        "audiocaps alsa reader"
+      ],
+      "exit_code": 0,
+      "output_file": "alsa.json"
+    },
+    {
+      "name": "jack",
+      "argv": [
+        "(in-process)",
+        "audiocaps jack reader"
+      ],
+      "skipped": "no JACK server running; not starting one (client error, status is ClientStatus(FAILURE | SERVER_FAILED))"
+    },
+    {
+      "name": "cec",
+      "argv": [
+        "(in-process)",
+        "audiocaps cec reader"
+      ],
+      "skipped": "CEC not requested (capture --cec)"
+    },
+    {
+      "name": "pw-dump",
+      "argv": [],
+      "skipped": "pw-dump not installed"
+    },
+    {
+      "name": "pactl-info",
+      "argv": [],
+      "skipped": "pactl not installed"
+    },
+    {
+      "name": "pactl-list",
+      "argv": [],
+      "skipped": "pactl not installed"
+    },
+    {
+      "name": "bluez",
+      "argv": [],
+      "skipped": "org.bluez not running; not activating it"
+    }
+  ],
+  "redaction": [
+    "MAC and Bluetooth addresses replaced by documentation addresses (00:00:5E:00:53:xx), numbered per capture",
+    "IPv4 (except loopback) and IPv6 addresses replaced",
+    "host name and user name of the capturing machine replaced",
+    "JSON values under keys containing 'serial' hashed; machine and session ids removed",
+    "Bluetooth device names and aliases replaced",
+    "EDID numeric serial and serial descriptor cleared, checksum fixed",
+    "DMI serials, product UUID and USB serial attributes are never collected"
+  ],
+  "notes": []
+}

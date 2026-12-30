@@ -1,0 +1,35 @@
+{
+  "name": "desk",
+  "what": "icesuite-lab's desk scenario, played on lab-icesuite-lab-av and captured by the three libraries at one moment with every device present (scripts/capture-scenarios.sh).",
+  "parts": {
+    "audio": "tests/fixtures/scenarios/desk/audio",
+    "display": "tests/fixtures/scenarios/desk/display",
+    "input": "tests/fixtures/scenarios/desk/input"
+  },
+  "links": [
+    {
+      "kind": "audio_follows_picture",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "state": "unknown"
+      }
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "display:card0-Virtual-1"
+      ],
+      "result": null
+    },
+    {
+      "kind": "setup",
+      "confidence": "likely",
+      "members": [],
+      "result": {
+        "name": "desk"
+      }
+    }
+  ]
+}

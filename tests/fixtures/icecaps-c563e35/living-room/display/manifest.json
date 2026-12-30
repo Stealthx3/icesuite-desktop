@@ -1,0 +1,123 @@
+{
+  "format": 1,
+  "tool_version": "1.0.0",
+  "captured_at_ms": 1798228628718,
+  "sandbox": {
+    "snap": false,
+    "flatpak": false
+  },
+  "file_count": 20,
+  "commands": [
+    {
+      "name": "drm_info",
+      "argv": [
+        "drm_info",
+        "-j"
+      ],
+      "skipped": "no display session: would open a primary DRM node nothing holds master on"
+    },
+    {
+      "name": "wayland-info",
+      "argv": [
+        "wayland-info"
+      ],
+      "skipped": "not run: entity not found"
+    },
+    {
+      "name": "kscreen-doctor",
+      "argv": [
+        "kscreen-doctor",
+        "-j"
+      ],
+      "skipped": "not run: entity not found"
+    },
+    {
+      "name": "wlr-randr",
+      "argv": [
+        "wlr-randr",
+        "--json"
+      ],
+      "skipped": "not run: entity not found"
+    },
+    {
+      "name": "mutter-displayconfig",
+      "argv": [
+        "gdbus",
+        "call",
+        "--session",
+        "--dest",
+        "org.gnome.Mutter.DisplayConfig",
+        "--object-path",
+        "/org/gnome/Mutter/DisplayConfig",
+        "--method",
+        "org.gnome.Mutter.DisplayConfig.GetCurrentState"
+      ],
+      "skipped": "not run: entity not found"
+    },
+    {
+      "name": "xrandr",
+      "argv": [
+        "xrandr",
+        "--current",
+        "--verbose"
+      ],
+      "skipped": "not run: entity not found"
+    },
+    {
+      "name": "vainfo",
+      "argv": [
+        "vainfo",
+        "-a"
+      ],
+      "skipped": "not run: entity not found"
+    },
+    {
+      "name": "vulkaninfo",
+      "argv": [
+        "vulkaninfo",
+        "--summary"
+      ],
+      "skipped": "no display session: would open a primary DRM node nothing holds master on"
+    },
+    {
+      "name": "displaycaps-compositor",
+      "argv": [
+        "(in-process)"
+      ],
+      "skipped": "no display session"
+    },
+    {
+      "name": "displaycaps-decode",
+      "argv": [
+        "(in-process)"
+      ],
+      "exit_code": 0,
+      "output_file": "displaycaps-decode.json"
+    },
+    {
+      "name": "displaycaps-ddc",
+      "argv": [
+        "(in-process)"
+      ],
+      "skipped": "DDC/CI not requested (capture --ddc)"
+    },
+    {
+      "name": "displaycaps-cec",
+      "argv": [
+        "(in-process)"
+      ],
+      "skipped": "CEC not requested (capture --cec)"
+    }
+  ],
+  "redaction": [
+    "MAC addresses replaced by stable pseudo addresses (02:..)",
+    "IPv4 (except loopback) and IPv6 addresses replaced",
+    "host name and user name of the capturing machine replaced",
+    "JSON values under keys containing 'serial' hashed; machine and session ids removed",
+    "UUIDs (device, board, filesystem) replaced by a zero UUID",
+    "EDID numeric serial, serial descriptor and DisplayID product serial cleared, checksums fixed",
+    "DMI serials, product UUID and USB serial attributes are never collected",
+    "PCI subsystem (board) ids are not collected; in uevent they are zeroed"
+  ],
+  "notes": []
+}

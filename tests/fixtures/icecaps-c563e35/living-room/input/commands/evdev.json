@@ -1,0 +1,95 @@
+{
+  "nodes": {
+    "/dev/input/event0": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event1": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event2": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event3": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event4": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event5": {
+      "open": "ok",
+      "abs": {
+        "0": [
+          0,
+          255,
+          0,
+          0,
+          0
+        ],
+        "1": [
+          0,
+          255,
+          0,
+          0,
+          0
+        ],
+        "2": [
+          0,
+          255,
+          0,
+          0,
+          0
+        ],
+        "3": [
+          0,
+          255,
+          0,
+          0,
+          0
+        ],
+        "4": [
+          0,
+          255,
+          0,
+          0,
+          0
+        ],
+        "5": [
+          0,
+          255,
+          0,
+          0,
+          0
+        ],
+        "16": [
+          -1,
+          1,
+          0,
+          0,
+          0
+        ],
+        "17": [
+          -1,
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "/dev/input/event6": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event7": {
+      "open": "permission_denied"
+    },
+    "/dev/input/event8": {
+      "open": "permission_denied"
+    },
+    "/dev/input/js0": {
+      "open": "ok"
+    },
+    "/dev/input/js1": {
+      "open": "ok"
+    }
+  }
+}

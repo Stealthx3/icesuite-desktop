@@ -1,0 +1,54 @@
+{
+  "name": "living-room",
+  "what": "icesuite-lab's living-room scenario, played on lab-icesuite-lab-av and captured by the three libraries at one moment with every device present (scripts/capture-scenarios.sh).",
+  "parts": {
+    "audio": "tests/fixtures/scenarios/living-room/audio",
+    "display": "tests/fixtures/scenarios/living-room/display",
+    "input": "tests/fixtures/scenarios/living-room/input"
+  },
+  "links": [
+    {
+      "kind": "audio_follows_picture",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "state": "unknown"
+      }
+    },
+    {
+      "kind": "av_sync",
+      "confidence": "unknown",
+      "members": [
+        "audio:alsa:card0/pcm3p"
+      ],
+      "result": {
+        "state": "unknown",
+        "audio_delay_ms": null
+      }
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "audio:alsa:card0/pcm3p"
+      ],
+      "result": null
+    },
+    {
+      "kind": "same_device",
+      "confidence": "unknown",
+      "members": [
+        "display:card0-Virtual-1"
+      ],
+      "result": null
+    },
+    {
+      "kind": "setup",
+      "confidence": "likely",
+      "members": [],
+      "result": {
+        "name": "living_room"
+      }
+    }
+  ]
+}

@@ -138,3 +138,21 @@ Show the `command` from a failed check with `sandbox.missing`. Never run it: the
 | IceBreaker's `GameModeWindowTagger` | `isd_windows_tag_*` |
 | IceBreaker's `HostShell.spawn`, `HostGameProcess` | `isd_launch_start` and the process handle |
 | IceBreaker's `FlatpakInfo`, `SandboxPermissions` | `isd_sandbox_*`, with its folders as specs |
+
+## IceCaps from Kotlin (1.1)
+
+The same Kotlin artifact carries the IceCaps binding (`io.github.stealthx3.icesuite.caps`), so IceBreaker takes
+one binding for both libraries. The app ships `libicecaps.so.1` beside `libicesuite_desktop.so.1`.
+
+```kotlin
+IceCaps.live().use { caps ->
+    caps.probe().use { s ->
+        val links = JSONArray(s.linksJson())        // same_device, av_sync, audio_follows_picture, setup
+        val pads = s.inputDeviceIds()
+        val mode = s.bestMode(s.displayEndpointIds().first(), """{"width": 3840, "height": 2160}""")
+    }
+}
+```
+
+Results are IceCaps' JSON (`icecaps-snapshot-v1`); IceCaps' `docs/consumers.md` describes them. No watches yet:
+probe again on the app's own events.

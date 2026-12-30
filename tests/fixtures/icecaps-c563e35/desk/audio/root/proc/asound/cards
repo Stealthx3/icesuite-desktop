@@ -1,0 +1,4 @@
+ 0 [Intel          ]: HDA-Intel - HDA Intel
+                      HDA Intel at 0xfebd0000 irq 37
+ 1 [Audio          ]: USB-Audio - QEMU USB Audio
+                      QEMU QEMU USB Audio at usb-0000:00:05.0-3, full speed

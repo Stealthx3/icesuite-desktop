@@ -1,0 +1,27 @@
+{
+  "name": "deck",
+  "what": "icesuite-lab's deck scenario, played on lab-icesuite-lab-av and captured by the three libraries at one moment with every device present (scripts/capture-scenarios.sh).",
+  "parts": {
+    "audio": "tests/fixtures/scenarios/deck/audio",
+    "display": "tests/fixtures/scenarios/deck/display",
+    "input": "tests/fixtures/scenarios/deck/input"
+  },
+  "links": [
+    {
+      "kind": "audio_follows_picture",
+      "confidence": "unknown",
+      "members": [],
+      "result": {
+        "state": "unknown"
+      }
+    },
+    {
+      "kind": "setup",
+      "confidence": "likely",
+      "members": [],
+      "result": {
+        "name": "deck_handheld"
+      }
+    }
+  ]
+}

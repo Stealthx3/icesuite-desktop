@@ -52,14 +52,18 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [x] **3.3** C ABI and Kotlin binding
 - [x] **3.4** Gate: for each test `/.flatpak-info`, every feature's check names the missing permission and the right `flatpak override` command. Passed in the lab 25 Dec: 7 files, 63 checks (`docs/gates/P3.md`); approved and merged
 
-## Phase 4 — 1.0 (week 7, around 8 January; the owner's)
+## Phase 4 — 1.0 (week 7; released as 1.0.0 on 30 Dec 2026)
 - [x] **4.1** Documentation: consumer guide for C++, Kotlin and the Flatpak manifest (`docs/CONSUMERS.md`); 1.0 readiness (`docs/RELEASE-1.0.md`)
-- [x] **4.2** Steam Shortcut Standard v1.1 drafted, pointing at icesuite-desktop (`docs/standards/drafts/`; sent to the coordinating session; ai-assets is the owner's). The real-Steam lessons join it after the sitting
+- [x] **4.2** Steam Shortcut Standard v1.1 drafted, pointing at icesuite-desktop (`docs/standards/drafts/`; sent to the coordinating session; ai-assets is the owner's). The real-Steam sitting (owner-reported pass, 30 Dec) left no lessons to add
 - [x] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab. Passed on a fake Steam 25 Dec, 23/23 (`docs/gates/P4.md`); approved, and the owner accepted the 1.0 gate 30 Dec
-- [ ] **4.4** Tag 1.0 and publish through icesuite-release (owner)
+- [ ] **4.4** Tag 1.0 and publish through icesuite-release (owner). Tagged `v1.0.0` on c2430e2, 30 Dec; publishing waits for the owner
+
+## 1.1 — after the 1.0 tag
+- [x] **5.1** The IceCaps Kotlin binding for IceBreaker 2.0 (`bindings/kotlin`, package `…icesuite.caps`); 7 tests pass against IceCaps c563e35's three scenarios in the lab (`tests/icecaps/run.sh`); joins main after the 1.0 tag
+- [ ] **5.2** The Windows backend (WS7)
 
 ## Open items
-- The GitHub repository `Stealthx3/icesuite-desktop` (public, empty): the owner's, parked in SITTING-QUEUE.
+- The GitHub repository `Stealthx3/icesuite-desktop`: created 26 Dec, public; CI runs on every push.
 - icesuite-release has no reusable workflow for a Rust library (its reusable ones build Flatpaks, images, Jellyfin plug-ins and Windows apps); `ci.yml` is this repository's own until one exists.
 - Nested Gamescope in a lab guest needs a GPU-backed Vulkan device: a Fedora base after the second lab host arrives. Meanwhile the Deck check is in IceBreaker 2.0's beta checklist.
-- Phase 1c's real-Steam test (icesuite-lab) hasn't run yet, so P1 has no lessons from it to take in; 1.8 is the first real-Steam check.
+- Phase 1c's real-Steam test (icesuite-lab) hasn't run yet, so P1 has no lessons from it to take in; 1.8 (owner-reported pass, 30 Dec) was the first real-Steam check.

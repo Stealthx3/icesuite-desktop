@@ -1,0 +1,4 @@
+ 0 [Intel          ]: HDA-Intel - HDA Intel
+                      HDA Intel at 0xfebd0000 irq 37
+ 1 [Intel_1        ]: HDA-Intel - HDA Intel
+                      HDA Intel at 0xfebd8000 irq 38
