@@ -48,7 +48,7 @@ checksum = "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
 
 [[package]]
 name = "icesuite-desktop-cli"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "icesuite-desktop-core",
  "serde_json",
@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "icesuite-desktop-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -65,7 +65,7 @@ dependencies = [
 
 [[package]]
 name = "icesuite-desktop-ffi"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "icesuite-desktop-core",
  "serde_json",

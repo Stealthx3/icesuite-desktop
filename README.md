@@ -9,9 +9,9 @@
 The layer between an IceSuite app and the desktop it runs on, shared by IceFin Player, IceBreaker and
 IceTome Reader: adding the app to Steam with its art, behaving well in SteamOS's Game Mode and under
 Gamescope, launching programs from a Flatpak sandbox, and checking which sandbox permissions are really
-in force. Linux in 1.0; Windows in 1.1.
+in force. Linux since 1.0; Windows in a later 1.x release.
 
-**Status:** 1.0.0, 30 Dec 2026 (ABI 1, frozen). See [docs/CHANGELOG.md](docs/CHANGELOG.md).
+**Status:** 1.1.0, 31 Dec 2026 (ABI 1, frozen since 1.0.0). See [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
 ## Goals
 
@@ -53,6 +53,7 @@ The rules (ownership, errors, JSON results) are in [docs/API.md](docs/API.md).
 - [docs/CONSUMERS.md](docs/CONSUMERS.md): taking the library into an app (Flatpak, C++, Kotlin)
 - [samples/](samples): the sample Qt and Compose apps
 - [docs/RELEASE-1.0.md](docs/RELEASE-1.0.md): 1.0 readiness
+- [docs/RELEASE-1.1.md](docs/RELEASE-1.1.md): 1.1.0 release notes
 - [docs/PLAN.md](docs/PLAN.md): phases and gates
 - [docs/DECISIONS.md](docs/DECISIONS.md): decision log
 - [docs/LAB.md](docs/LAB.md): building and testing in the lab

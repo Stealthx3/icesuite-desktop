@@ -58,9 +58,11 @@ R1 can review and standardize them alongside IceBreaker's other foundations.
 - [x] **4.3** Gate: the sample Qt and Compose apps add themselves to Steam through the library in the lab. Passed on a fake Steam 25 Dec, 23/23 (`docs/gates/P4.md`); approved, and the owner accepted the 1.0 gate 30 Dec
 - [ ] **4.4** Tag 1.0 and publish through icesuite-release (owner). Tagged `v1.0.0` on c2430e2, 30 Dec; publishing waits for the owner
 
-## 1.1 — after the 1.0 tag
+## 1.1 — released as 1.1.0 on 31 Dec 2026
 - [x] **5.1** The IceCaps Kotlin binding for IceBreaker 2.0 (`bindings/kotlin`, package `…icesuite.caps`); 7 tests pass against IceCaps c563e35's three scenarios in the lab (`tests/icecaps/run.sh`); joins main after the 1.0 tag
-- [ ] **5.2** The Windows backend (WS7)
+
+## Later 1.x
+- [ ] **5.2** The Windows backend (WS7); planned for 1.1, moved out when the owner released 1.1.0 with the binding alone
 
 ## Open items
 - The GitHub repository `Stealthx3/icesuite-desktop`: created 26 Dec, public; CI runs on every push.

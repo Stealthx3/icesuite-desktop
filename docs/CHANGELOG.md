@@ -2,7 +2,9 @@
 
 All notable changes to icesuite-desktop. The format follows Keep a Changelog; versions follow SemVer.
 
-## Unreleased (1.1)
+## [1.1.0] - 2026-12-31
+
+The IceCaps Kotlin binding. ABI 1 and its 30 functions are unchanged. Release notes: `docs/RELEASE-1.1.md`.
 
 ### Added
 - The IceCaps Kotlin binding (`io.github.stealthx3.icesuite.caps`: `IceCaps.live()` / `fixture(dir)`, `IceCapsSnapshot`), tested against IceCaps c563e35's deck, desk and living-room fixtures.
